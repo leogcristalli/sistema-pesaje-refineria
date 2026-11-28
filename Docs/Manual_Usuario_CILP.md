@@ -136,7 +136,7 @@ Esta tarea la realiza el operador de báscula cuando el camión está en la bala
 1.  En el menú lateral, haga clic en **Gestión de Pesadas**.
 2.  **Identificar el camión:**
     *   Escriba la patente en **Consultar Orden Asignada al Vehículo** y haga clic en **Buscar por Patente**, o
-    *   haga clic en **Detectar con cámara**: la cámara lee la patente del camión que está en la entrada y muestra su orden.
+    *   haga clic en **Detectar con cámara** (si hay capturas disponibles, puede elegir una imagen de la carpeta en el desplegable o dejar **Última captura**): la cámara lee la patente y muestra su orden.
     *   Aparecen los datos de la orden pendiente de ese camión (si ya hizo la primera pesada, se muestra esa orden). Haga clic en **Registrar Pesada para esta OT →**.
     *   Si el camión no tiene órdenes pendientes, el sistema lo indica.
 3.  También puede usar **Nueva Pesada** y elegir la orden en el desplegable. Solo aparecen las órdenes **pendientes de pesaje**.
@@ -228,10 +228,10 @@ El procedimiento es el mismo en todas las opciones:
 
 ## 7. Lectura de báscula y cámara
 
-En esta versión los equipos son **simulados**, pero se usan igual que los reales:
+En esta versión la báscula es **simulada** y la cámara funciona en modo simulado o mediante **lectura OCR por imágenes** (`Backend/camaras/`):
 
 *   **Leer de báscula:** en **Nueva Pesada**, elija la orden y la báscula y haga clic en **Leer de báscula**. Si la báscula no está operativa (por ejemplo, con el certificado vencido), use el ingreso manual con motivo.
-*   **Detectar con cámara:** en **Gestión de Pesadas**, lee la patente del camión que está en la entrada y muestra la orden que le corresponde.
+*   **Detectar con cámara:** en **Gestión de Pesadas**, puede elegir una captura del desplegable (o usar **Última captura**) y presionar **Detectar con cámara** para leer la patente con OCR y mostrar la orden pendiente que le corresponde. Cada vehículo activo cuenta además con su imagen generada automáticamente si no tenía una captura previa.
 *   **Estado de Hardware:** el Panel de Control muestra si cada báscula y cámara está en línea.
 
 ---

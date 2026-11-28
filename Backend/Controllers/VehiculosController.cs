@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Backend.Auth;
 using Backend.Data;
+using Backend.Hardware;
 using Backend.Models;
 
 namespace Backend.Controllers
@@ -12,10 +13,23 @@ namespace Backend.Controllers
     public class VehiculosController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly IConfiguration _config;
+        private readonly IWebHostEnvironment _env;
 
-        public VehiculosController(AppDbContext context)
+        public VehiculosController(AppDbContext context, IConfiguration config, IWebHostEnvironment env)
         {
             _context = context;
+            _config = config;
+            _env = env;
+        }
+
+        private void GenerarFotoPatente(string patente)
+        {
+            if (!(_config["Hardware:Modo"] ?? "Simulado").Equals("Imagen", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            var carpeta = Path.GetFullPath(_config["Hardware:Imagen:Carpeta"] ?? "camaras", _env.ContentRootPath);
+            GeneradorPatente.GuardarImagen(patente, Path.Combine(carpeta, $"{patente}.png"));
         }
 
         [HttpGet]
@@ -58,6 +72,7 @@ namespace Backend.Controllers
 
             _context.Vehiculos.Add(vehiculo);
             await _context.SaveChangesAsync();
+            GenerarFotoPatente(vehiculo.PatenteChasis);
             return CreatedAtAction("GetVehiculo", new { id = vehiculo.Id_Vehiculo }, vehiculo);
         }
         
@@ -123,6 +138,7 @@ namespace Backend.Controllers
                 }
             }
 
+            GenerarFotoPatente(vehiculo.PatenteChasis);
             return NoContent();
         }
 

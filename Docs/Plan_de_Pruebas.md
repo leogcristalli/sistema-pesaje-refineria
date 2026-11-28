@@ -23,12 +23,13 @@ Verificar que el sistema cumple las reglas de negocio de la especificación (`Do
 
 ## 4. Pruebas automáticas
 
-### Unitarias (`Backend.Tests` — 34 casos)
+### Unitarias (`Backend.Tests` — 54 casos)
 
 | Clase | Qué comprueba |
 |---|---|
 | `TotpTests` | Los 6 vectores oficiales del RFC 6238; aceptación del paso actual, anterior y siguiente; rechazo fuera de la ventana, de códigos incorrectos, mal formados y reutilizados; admisión de espacios; Base32 contra el ejemplo del RFC 4648; generación de secretos; dirección `otpauth` |
 | `ProtectorTotpTests` | Cifrado y descifrado del secreto; que no quede en claro; resultados distintos por cada cifrado; rechazo con otra clave, con valores alterados o inexistentes; error si falta `Jwt:Key` |
+| `PatentesTests` | Normalización de patentes argentinas (`AA123BB` y `AAA123`), corrección de caracteres ambiguos (`O`/`0`, `I`/`1`, `B`/`8`, `S`/`5`, `Z`/`2`, `G`/`6`), tolerancia de hasta 1 carácter y resolución de empates |
 
 ### Integración (`Backend.IntegrationTests` — 111 casos)
 
@@ -111,3 +112,4 @@ Resultado de la última ejecución (ver el registro de la sección 6).
 |---|---|---|---|---|
 | `#28` | `Miguel Rodríguez` | 34 de 34 correctas | 34 de 34 aprobados | |
 | `#29` | `Miguel Rodríguez` | 145 de 145 correctas (34 unitarias + 111 de integración) | 33 de 33 aprobados | Se incorporó `Backend.IntegrationTests` y se agregó la validación de remito duplicado en `OrdenesTransporteController` |
+| local | `Miguel Rodríguez` | 165 de 165 correctas (54 unitarias + 111 de integración) | 33 de 33 aprobados | Se incorporó la cámara OCR por imágenes (`ImagenDeviceConnector`, `GeneradorPatente`, `PatentesTests`) |

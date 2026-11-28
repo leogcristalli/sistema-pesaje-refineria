@@ -30,6 +30,7 @@ public class CilpFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:DefaultConnection", Conexion);
         builder.UseSetting("Jwt:Key", ClaveJwt);
         builder.UseSetting("Auth:DobleFactor:Habilitado", DobleFactor ? "true" : "false");
+        builder.UseSetting("Hardware:Modo", "Simulado");
     }
 
     public HttpClient Cliente() => CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });

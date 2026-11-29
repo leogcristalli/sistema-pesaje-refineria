@@ -4,8 +4,6 @@ Aplicación web para planificar, ejecutar y auditar el pesaje de camiones que in
 
 Proyecto Final de la carrera de Ingeniería en Sistemas de Información (Universidad Tecnológica Nacional), 2026. Es un proyecto **académico**: no tiene relación ni afiliación con YPF ni con ninguna otra empresa, y todos los datos incluidos son ficticios.
 
-<!-- Reemplazar por una captura o GIF de la aplicación, por ejemplo: ![Gestión de Pesadas](Docs/img/demo.gif) -->
-
 ## Funcionalidades principales
 
 - **Planificación logística:** autorizaciones de descarga (recepción de crudo) y órdenes de entrega (despacho de refinados), con control de capacidad y reserva de volumen en los tanques.

@@ -111,5 +111,5 @@ Resultado de la última ejecución (ver el registro de la sección 6).
 | Versión probada (commit) | Responsable | Pruebas automáticas | Casos manuales aprobados | Observaciones |
 |---|---|---|---|---|
 | `#28` | `Miguel Rodríguez` | 34 de 34 correctas | 34 de 34 aprobados | |
-| `#29` | `Miguel Rodríguez` | 145 de 145 correctas (34 unitarias + 111 de integración) | 145 de 145 aprobados | Se incorporó `Backend.IntegrationTests` y se agregó la validación de remito duplicado en `OrdenesTransporteController` |
-| local | `Miguel Rodríguez` | 165 de 165 correctas (54 unitarias + 111 de integración) | 165 de 165 aprobados | Se incorporó la cámara OCR por imágenes (`ImagenDeviceConnector`, `GeneradorPatente`, `PatentesTests`) |
+| `#29` | `Miguel Rodríguez` | 145 de 145 correctas (34 unitarias + 111 de integración) | 34 de 34 aprobados | Se incorporó `Backend.IntegrationTests` y se agregó la validación de remito duplicado en `OrdenesTransporteController` |
+| local | `Miguel Rodríguez` | 165 de 165 correctas (54 unitarias + 111 de integración) | 34 de 34 aprobados | Se incorporó la cámara OCR por imágenes (`ImagenDeviceConnector`, `GeneradorPatente`, `PatentesTests`) |

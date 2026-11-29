@@ -110,4 +110,4 @@ Resultado de la última ejecución (ver el registro de la sección 6).
 | Versión probada (commit) | Responsable | Pruebas automáticas | Casos manuales aprobados | Observaciones |
 |---|---|---|---|---|
 | `#28` | `Miguel Rodríguez` | 34 de 34 correctas | 34 de 34 aprobados | |
-| `#29` | `Miguel Rodríguez` | 145 de 145 correctas (34 unitarias + 111 de integración) | 33 de 33 aprobados | Se incorporó `Backend.IntegrationTests` y se agregó la validación de remito duplicado en `OrdenesTransporteController` |
+| `#29` | `Miguel Rodríguez` | 145 de 145 correctas (34 unitarias + 111 de integración) | 34 de 34 aprobados | Se incorporó `Backend.IntegrationTests` y se agregó la validación de remito duplicado en `OrdenesTransporteController` |

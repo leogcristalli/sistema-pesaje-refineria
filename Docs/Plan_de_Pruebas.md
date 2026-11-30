@@ -50,15 +50,15 @@ Levantan la API real (`WebApplicationFactory<Program>`) y la consultan por HTTP 
 | Clase | Casos | Qué comprueba |
 |---|---|---|
 | `MaestrosTests` | 22 | Consultas de maestros por usuario logueado y alta, modificación y baja de tanques y usuarios (validaciones de código, volumen y contraseña) |
-| `MaestrosCrudTests` | 21 | Altas, modificaciones y bajas de los maestros contra la base de datos |
+| `MaestrosCrudTests` | 21 | Vehículos, conductores y productos: alta, modificación y baja con sus validaciones (patente repetida, pesos y volumen, razón social, tipo de documento, densidad y tolerancia) |
 | `ReportesTests` | 11 | Movimientos por período (validación de fechas, períodos sin movimientos y filtro por tipo de orden), panel de control (KPIs) y exigencia de sesión |
-| `IntegracionModulosTests` | 39 | Recorridos que atraviesan varios módulos: planificación, pendientes de pesaje, pesadas, cierre de la orden y reportes |
+| `IntegracionModulosTests` | 39 | Bajas lógicas y validaciones de puestos, básculas (IP, certificado vencido, unicidad) y razones sociales; reportes CU080 a CU083 y KPIs (formato JSON, sesión, períodos sin datos, filtros); alta de órdenes de entrega y validación de la cantidad |
 | `OperacionesBasculaTests` | 26 | Búsqueda por patente (pendientes vs. cerradas), lecturas de báscula, pesadas automáticas y manuales (motivo y concurrencia), validaciones de peso y tolerancia y cierre de orden |
-| `SeguridadTests` | 25 | Login, rechazo de credenciales inválidas, tokens vencidos o alterados, control de permisos por pantalla (`[Permiso]`), protecciones de baja de usuarios y roles y registro de auditoría sin relleno |
+| `SeguridadTests` | 25 | Los 8 endpoints principales exigen sesión (401) y el operador no puede dar de alta maestros (403; el permiso se valida antes que el contenido) |
 | `DobleFactorTests` | 10 | Enrolamiento TOTP, verificación, aislamiento del token de desafío, rechazo de códigos reutilizados, bloqueo tras 5 intentos fallidos y reinicio del 2FA por administrador |
 | `SeguridadAccesoTests` | 14 | Acceso y permisos por rol sobre los endpoints de la API |
 | `PlanificacionTests` | 17 | Altas de descarga, capacidad de tanque, unicidad de número de remito, cancelación (motivo, largo máximo y liberación de volumen), replanificación, modificación y baja |
-| `PlanificacionOrdenesTests` | 30 | Órdenes de descarga y de entrega: alta, modificación, cancelación y consulta |
+| `PlanificacionOrdenesTests` | 30 | Altas de descarga con puesto, tanque y datos inexistentes; reserva proporcional y recálculo al modificar; replanificación y cancelación de órdenes cerradas, anuladas y en ejecución; listado de pendientes de pesaje |
 
 ## 5. Casos de prueba funcionales y de seguridad
 

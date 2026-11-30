@@ -177,18 +177,20 @@ El frontend se comunica con la API en `http://localhost:5033/api` (definido en `
 
 ## Pruebas automáticas
 
-El proyecto `Backend.Tests` (xUnit, 34 pruebas unitarias) prueba el doble factor: el algoritmo TOTP contra los vectores oficiales del RFC 6238, la codificación Base32 contra el ejemplo del RFC 4648, el rechazo de códigos reutilizados, vencidos o mal formados, y el cifrado del secreto:
+El proyecto `Backend.Tests` (xUnit, 54 pruebas unitarias) prueba el doble factor (algoritmo TOTP contra los vectores oficiales del RFC 6238, Base32 contra el RFC 4648, rechazo de códigos reutilizados/vencidos/mal formados y cifrado del secreto) y la normalización y búsqueda por similitud de patentes (`PatentesTests`):
 
 ```
 dotnet test Backend.Tests
 ```
 
-El proyecto `Backend.IntegrationTests` (xUnit + `WebApplicationFactory<Program>`, 111 pruebas) levanta la API real y la consulta por HTTP contra la base de demostración (seguridad, doble factor de punta a punta, báscula, planificación, maestros y reportes). **Atención:** ejecuta `reset_demo.sql` antes de cada clase, por lo que debe apuntar únicamente a la base de demostración:
+El proyecto `Backend.IntegrationTests` (xUnit + `WebApplicationFactory<Program>`, 215 pruebas) levanta la API real y la consulta por HTTP contra la base de demostración. Reúne las cinco baterías del informe: migración a SQL Server (maestros), integración de módulos, operaciones de báscula, seguridad (con el doble factor de punta a punta) y planificación logística. **Atención:** ejecuta `reset_demo.sql` antes de cada clase, por lo que debe apuntar únicamente a la base de demostración (`BalanzaCILP`):
 
 ```powershell
-$env:CILP_TEST_CONNECTION = "Server=(localdb)\MSSQLLocalDB;Database=master;Trusted_Connection=True;TrustServerCertificate=True"
+$env:CILP_TEST_CONNECTION = "Server=(localdb)\MSSQLLocalDB;Database=BalanzaCILP;Trusted_Connection=True;TrustServerCertificate=True"
 dotnet test Backend.IntegrationTests
 ```
+
+El detalle de cada clase y su correspondencia con el informe está en `Docs/Plan_de_Pruebas.md`. Las pruebas de integración fuerzan `Hardware:Modo = "Simulado"`, así que no necesitan Tesseract.
 
 Las pruebas funcionales manuales desde la interfaz están descritas en `Docs/Plan_de_Pruebas.md`.
 
@@ -196,7 +198,7 @@ Las pruebas funcionales manuales desde la interfaz están descritas en `Docs/Pla
 
 - **Permisos en el token:** los permisos viajan dentro del JWT. Un cambio de roles, de los puntos de menú de un rol o la baja de un usuario se aplica cuando el usuario vuelve a iniciar sesión (como máximo, al vencer el token a las 8 horas).
 - **Doble factor de autenticación (2FA):** no hay códigos de recuperación (si se pierde el teléfono, el Administrador de Sistema lo restablece desde Usuarios). Los intentos fallidos se cuentan en memoria y se reinician con el backend. El secreto se cifra con una clave derivada de `Jwt:Key`: si esa clave cambia, los secretos guardados dejan de poder leerse y cada usuario debe configurar su autenticador de nuevo. Quien aún no lo configuró lo hace con solo su contraseña en el primer ingreso, por lo que conviene que los administradores lo configuren apenas se instala el sistema.
-- **Hardware simulado:** básculas y cámaras OCR se simulan con `SimulatedDeviceConnector` (`Hardware:Modo = "Simulado"`). La lectura de báscula se genera a partir de la orden y la cámara "detecta" un camión con orden pendiente. Para equipos reales se implementa otro conector con la interfaz `IDeviceConnector`.
+- **Hardware y cámara OCR:** las básculas se simulan con `SimulatedDeviceConnector`. La cámara soporta modo `"Simulado"` o `"Imagen"` (`ImagenDeviceConnector`, configurado por defecto en `appsettings.json`), que lee capturas de `Backend/camaras/` usando Tesseract (`Backend/tessdata/eng.traineddata`) y genera automáticamente imágenes para los vehículos activos sin captura al iniciar o al dar de alta/modificar un vehículo. Para equipos reales se implementa otro conector con la interfaz `IDeviceConnector`.
 - **Volumen de los tanques:** representa reservas, no el stock real. Al cerrarse una descarga queda reservada la cantidad planificada (no el neto pesado), y las órdenes de entrega no descuentan volumen del tanque de origen.
 - **Órdenes de entrega:** tienen un solo detalle y una sola orden de transporte.
 - **Unicidad de documentos:** no se controla que el número de documento de los conductores ni el CUIT de las razones sociales sean únicos.

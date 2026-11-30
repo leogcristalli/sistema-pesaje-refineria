@@ -71,6 +71,7 @@ Esta es la asignación inicial (según la especificación del proyecto). El Admi
 ### Organización del menú
 *   **Operaciones:** Inicio, Gestión de Pesadas, Órdenes de Transporte, Planificación Logística y Reportes.
 *   **Administración:** Vehículos, Conductores, Productos, Razones Sociales, Básculas, Tanques, Puestos de Expedición, Dispositivos de Detección, Puntos de Menú, Roles y Permisos y Usuarios.
+*   **Ayuda:** Ayuda y Capacitación (este manual y el cronograma de capacitación). Lo ve cualquier usuario con sesión iniciada.
 
 ---
 
@@ -205,6 +206,7 @@ El procedimiento es el mismo en todas las opciones:
 *   Datos: **ID de red** (único; tampoco puede repetir el de un usuario dado de baja), nombre, apellido, **tipo de documento** (DNI, CI o Pasaporte), número de documento y contraseña.
 *   En el alta la contraseña es obligatoria; al editar, si se deja vacía se conserva la actual. Las contraseñas se guardan cifradas (hash).
 *   **Roles asignados:** tilde los roles del usuario. Sin roles, el usuario no puede iniciar sesión. La lista muestra los roles de cada usuario.
+*   **2FA:** la lista muestra si el usuario ya configuró su doble factor. Si una persona perdió o cambió su teléfono, use el botón **Restablecer doble factor (2FA)** de su fila (pide confirmación): al próximo ingreso configurará su autenticador de nuevo, siempre que su rol lo exija.
 *   Nadie puede darse de baja a sí mismo, y no se le puede quitar el rol **Administrador de Sistema** al último usuario que lo tiene.
 
 ### Roles y Permisos (Administrador de Sistema)
@@ -240,6 +242,15 @@ En esta versión los equipos son **simulados**, pero se usan igual que los reale
 
 **P: El sistema me devolvió a la pantalla de inicio de sesión.**
 > R: La sesión venció (dura 8 horas) o se cerró la pestaña del navegador. Vuelva a iniciar sesión.
+
+**P: La pantalla pide un código de 6 dígitos y la aplicación autenticadora no lo muestra o el sistema lo rechaza.**
+> R: Verifique que esté usando la cuenta **CILP Refinería** y que el teléfono tenga la hora automática activada (si el reloj está desfasado, los códigos no coinciden). Cada código sirve una sola vez: espere el siguiente (cambia cada 30 segundos).
+
+**P: Aparece "Demasiados intentos".**
+> R: Se ingresaron 5 códigos incorrectos. Espere 5 minutos e inténtelo de nuevo.
+
+**P: Perdí o cambié mi teléfono y no puedo pasar el segundo paso.**
+> R: Pida al Administrador de Sistema que restablezca su doble factor desde la pantalla **Usuarios**. En su próximo ingreso configurará la aplicación nuevamente.
 
 **P: No veo una pantalla en el menú, o aparece "No tiene permiso para ver esta pantalla".**
 > R: Sus roles no incluyen esa pantalla. Pida al Administrador de Sistema que le asigne el rol correspondiente y vuelva a iniciar sesión para que el cambio se aplique.

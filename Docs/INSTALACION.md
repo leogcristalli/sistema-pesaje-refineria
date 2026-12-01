@@ -62,6 +62,8 @@ sqllocaldb start MSSQLLocalDB
 
 El script `seed_demo.sql` **no se ejecuta al publicar**; se corre manualmente. Carga vehículos, conductores, empresas, productos, básculas, tanques, puestos, dispositivos, órdenes de transporte con pesadas recientes y dos usuarios de prueba. Todos los datos son ficticios.
 
+**Maestros de demostración sin órdenes:** casi todos los maestros del seed (vehículos, conductores, tanques, etc.) tienen órdenes o pesadas, y por eso la aplicación no permite modificarlos ni darlos de baja (es intencional: conserva la trazabilidad). Para mostrar la edición y la baja se cargan además registros "de Demostración" que no se usan en ninguna orden: `TK-DEMO` (tanque), `DM123AA` (vehículo), el conductor Demostración, Carlos (DNI 10000001), el producto, la razón social, el puesto y la báscula `BC80-DEMO01`, todos con "Demostración" o "Demo" en el nombre.
+
 Desde la raíz del repositorio, con SQL Server Express:
 
 ```
@@ -183,7 +185,7 @@ El proyecto `Backend.Tests` (xUnit, 34 pruebas unitarias) prueba el doble factor
 dotnet test Backend.Tests
 ```
 
-El proyecto `Backend.IntegrationTests` (xUnit + `WebApplicationFactory<Program>`, 215 pruebas) levanta la API real y la consulta por HTTP contra la base de demostración (seguridad, doble factor de punta a punta, báscula, planificación, maestros y reportes). **Atención:** ejecuta `reset_demo.sql` antes de cada prueba, por lo que debe apuntar únicamente a la base de demostración:
+El proyecto `Backend.IntegrationTests` (xUnit + `WebApplicationFactory<Program>`, 218 pruebas) levanta la API real y la consulta por HTTP contra la base de demostración (seguridad, doble factor de punta a punta, báscula, planificación, maestros y reportes). **Atención:** ejecuta `reset_demo.sql` antes de cada prueba, por lo que debe apuntar únicamente a la base de demostración:
 
 ```powershell
 $env:CILP_TEST_CONNECTION = "Server=(localdb)\MSSQLLocalDB;Database=master;Trusted_Connection=True;TrustServerCertificate=True"

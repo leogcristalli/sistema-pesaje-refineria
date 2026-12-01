@@ -105,6 +105,52 @@ public class MaestrosTests : IClassFixture<CilpFactory>
         Assert.DoesNotContain("TK-T02", await (await c.GetAsync("/api/Tanques")).Content.ReadAsStringAsync());
     }
 
+    [Fact] // PM-03: con órdenes asociadas solo se corrige la descripción
+    public async Task De_un_tanque_con_ordenes_solo_se_puede_corregir_la_descripcion()
+    {
+        var c = await Api.ComoAdmin(_f);
+        var id = (int)await IdPor(c, "/api/Tanques", "TK-B1", "id_Tanque");
+        object Cuerpo(string codigo, string descripcion, decimal max) =>
+            new { id_Tanque = id, codigo, descripcion, volumenMaximo = max };
+
+        // Mismo código y misma capacidad: la descripción se corrige.
+        var ok = await c.PutAsJsonAsync($"/api/Tanques/{id}", Cuerpo("TK-B1", "Tanque B1 - Nafta (corregido)", 30_000m));
+        Assert.Equal(HttpStatusCode.NoContent, ok.StatusCode);
+        Assert.Contains("(corregido)", await (await c.GetAsync($"/api/Tanques/{id}")).Content.ReadAsStringAsync());
+
+        // El código y el volumen máximo siguen bloqueados.
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"/api/Tanques/{id}", Cuerpo("TK-B9", "Tanque B1 - Nafta", 30_000m))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"/api/Tanques/{id}", Cuerpo("TK-B1", "Tanque B1 - Nafta", 40_000m))).StatusCode);
+
+        // Se restaura la descripción original para no alterar la base de demostración.
+        Assert.Equal(HttpStatusCode.NoContent, (await c.PutAsJsonAsync($"/api/Tanques/{id}", Cuerpo("TK-B1", "Tanque B1 - Nafta", 30_000m))).StatusCode);
+    }
+
+    [Fact] // el listado indica qué tanques tienen órdenes (la pantalla bloquea código y capacidad con eso)
+    public async Task El_listado_de_tanques_indica_cuales_tienen_ordenes()
+    {
+        var c = await Api.ComoAdmin(_f);
+        using var doc = await Jx.Leer(await c.GetAsync("/api/Tanques"));
+        bool TieneOrdenes(string codigo) => doc.RootElement.EnumerateArray()
+            .Single(t => t.GetProperty("codigo").GetString() == codigo)
+            .GetProperty("tieneOrdenes").GetBoolean();
+
+        Assert.True(TieneOrdenes("TK-B1"));
+        Assert.False(TieneOrdenes("TK-DEMO"));   // maestro de demostración sin órdenes (seed_demo.sql)
+    }
+
+    [Fact] // el tanque de demostración (sin órdenes) se edita por completo y se da de baja
+    public async Task El_tanque_de_demostracion_sin_ordenes_se_puede_modificar_por_completo()
+    {
+        var c = await Api.ComoAdmin(_f);
+        var id = (int)await IdPor(c, "/api/Tanques", "TK-DEMO", "id_Tanque");
+        object Cuerpo(string descripcion, decimal max) =>
+            new { id_Tanque = id, codigo = "TK-DEMO", descripcion, volumenMaximo = max };
+
+        Assert.Equal(HttpStatusCode.NoContent, (await c.PutAsJsonAsync($"/api/Tanques/{id}", Cuerpo("Tanque editado en la demo", 120_000m))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await c.PutAsJsonAsync($"/api/Tanques/{id}", Cuerpo("Tanque de Demostración", 100_000m))).StatusCode);
+    }
+
     // ───────────── Usuarios ─────────────
     [Fact] // defecto 4: el alta de usuarios fallaba por un patrón de validación inválido
     [Trait("Defecto", "4")]

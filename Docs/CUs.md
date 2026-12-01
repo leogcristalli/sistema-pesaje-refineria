@@ -63,11 +63,11 @@ El sistema se compone de 78 Casos de Uso (CU01 a CU24 y CU030 a CU083) organizad
 
 ### Integridad referencial en Maestros (Modificación y Baja)
 **Regla transversal de negocio:**
-* Los maestros referenciados en operaciones complejas (órdenes, planificaciones o pesadas) no pueden modificarse ni darse de baja lógicamente mientras mantengan asociaciones, para preservar la trazabilidad histórica de tickets, reportes y reservas:
+* Un vehículo, conductor, producto, razón social, tanque o puesto asociado a órdenes (y una báscula con pesadas) no puede modificarse ni darse de baja, para conservar la trazabilidad. Los maestros referenciados en operaciones complejas (órdenes, planificaciones o pesadas) no pueden modificarse ni darse de baja lógicamente mientras mantengan asociaciones, para preservar la trazabilidad histórica de tickets, reportes y reservas:
   * **Vehículos y Conductores:** protegidos si tienen órdenes de transporte asociadas.
   * **Productos:** protegidos si tienen detalles de órdenes asociados.
   * **Razones Sociales:** protegidas si participan en órdenes (como cliente, proveedor o transportista); además, no pueden darse de baja ni perder el rol de transportista mientras tengan vehículos activos asociados.
-  * **Puestos y Tanques:** protegidos si tienen órdenes asociadas (los tanques tampoco pueden darse de baja con volumen ocupado ni reducir su capacidad por debajo del mismo).
+  * **Puestos y Tanques:** protegidos si tienen órdenes asociadas. Excepción: en un tanque con órdenes puede corregirse la **descripción** (el código y el volumen máximo quedan bloqueados). Los tanques tampoco pueden darse de baja con volumen ocupado ni reducir su capacidad por debajo del mismo.
   * **Básculas:** si registran pesadas, no pueden darse de baja ni modificar descripción, serie, lote o IP; únicamente permiten renovar el certificado habilitado y su fecha de vencimiento.
 
 ---

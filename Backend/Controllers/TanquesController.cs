@@ -34,7 +34,9 @@ namespace Backend.Controllers
                     t.VolumenMaximo,
                     t.VolumenOcupado,
                     CapacidadDisponible = t.VolumenMaximo - t.VolumenOcupado,
-                    t.Activo
+                    t.Activo,
+                    // La pantalla lo usa para bloquear código y capacidad (solo la descripción se puede corregir).
+                    TieneOrdenes = _context.TanqueAlmacenamientos.Any(ta => ta.Id_Tanque == t.Id_Tanque)
                 })
                 .ToListAsync();
 
@@ -52,13 +54,17 @@ namespace Backend.Controllers
                 return NotFound();
             }
 
-            return Ok(Proyectar(tanque));
+            return Ok(Proyectar(tanque, await TieneOrdenesAsync(id)));
         }
+
+        // Un tanque "tiene órdenes" si alguna vez estuvo vinculado a una (aunque luego se liberara el volumen).
+        private Task<bool> TieneOrdenesAsync(int idTanque) =>
+            _context.TanqueAlmacenamientos.AnyAsync(ta => ta.Id_Tanque == idTanque);
 
         // Código alfanumérico: letras, números y guiones (los códigos de planta son del tipo TK-101).
         private static readonly Regex FormatoCodigo = new(@"^[A-Za-z0-9\-]+$", RegexOptions.Compiled);
 
-        private static object Proyectar(Tanque tanque) => new
+        private static object Proyectar(Tanque tanque, bool tieneOrdenes = false) => new
         {
             tanque.Id_Tanque,
             tanque.Codigo,
@@ -66,7 +72,8 @@ namespace Backend.Controllers
             tanque.VolumenMaximo,
             tanque.VolumenOcupado,
             CapacidadDisponible = tanque.VolumenMaximo - tanque.VolumenOcupado,
-            tanque.Activo
+            tanque.Activo,
+            TieneOrdenes = tieneOrdenes
         };
 
         // Reglas de CU057 (crear) y CU058 (modificar).
@@ -125,12 +132,21 @@ namespace Backend.Controllers
             var tanque = await _context.Tanques.FirstOrDefaultAsync(t => t.Id_Tanque == id && t.Activo);
             if (tanque == null) return NotFound();
 
-            // Un tanque vinculado a órdenes no puede modificarse: su código e historial quedan atados a esas operaciones.
-            if (await _context.TanqueAlmacenamientos.AnyAsync(ta => ta.Id_Tanque == id))
-                return BadRequest($"No se puede modificar el tanque {tanque.Codigo}: tiene órdenes asociadas.");
-
             var error = await ValidarReglasAsync(datos, id);
             if (error != null) return BadRequest(error);
+
+            // Un tanque vinculado a órdenes conserva su código y su capacidad (quedan atados a esas operaciones
+            // y a sus reservas); lo único que puede corregirse es la descripción, p. ej. una errata.
+            if (await TieneOrdenesAsync(id))
+            {
+                var cambiaCodigo = !string.Equals(datos.Codigo, tanque.Codigo, StringComparison.OrdinalIgnoreCase);
+                if (cambiaCodigo || datos.VolumenMaximo != tanque.VolumenMaximo)
+                    return BadRequest($"El tanque {tanque.Codigo} tiene órdenes asociadas: solo puede modificarse la descripción, no el código ni el volumen máximo.");
+
+                tanque.Descripcion = datos.Descripcion;
+                await _context.SaveChangesAsync();
+                return NoContent();
+            }
 
             // No se puede reducir la capacidad por debajo de lo que el tanque ya almacena.
             if (datos.VolumenMaximo < tanque.VolumenOcupado)

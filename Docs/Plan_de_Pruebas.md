@@ -23,7 +23,7 @@ Verificar que el sistema cumple las reglas de negocio de la especificación (`Do
 
 ## 4. Pruebas automáticas
 
-En total son **249 casos automáticos**: 34 unitarios y 215 de integración. Cada `[Fact]` y cada `[InlineData]` cuenta como un caso.
+En total son **252 casos automáticos**: 34 unitarios y 218 de integración. Cada `[Fact]` y cada `[InlineData]` cuenta como un caso.
 
 ### Unitarias (`Backend.Tests` — 34 casos)
 
@@ -34,22 +34,22 @@ En total son **249 casos automáticos**: 34 unitarios y 215 de integración. Cad
 
 Corresponden a la fila "Doble factor (unitarias)" del informe.
 
-### Integración (`Backend.IntegrationTests` — 215 casos)
+### Integración (`Backend.IntegrationTests` — 218 casos)
 
 Levantan la API real (`WebApplicationFactory<Program>`) y la consultan por HTTP contra la base de demostración (ejecutan `reset_demo.sql` antes de cada clase; usar solo con la base de demostración). `OrdenesHelper` es una clase de apoyo que arma las órdenes de prueba; no cuenta casos.
 
 | Batería del informe | Casos | Clases |
 |---|---|---|
-| Migración a SQL Server | **43** | `MaestrosTests` (22) y `MaestrosCrudTests` (21) |
+| Migración a SQL Server | **46** | `MaestrosTests` (25) y `MaestrosCrudTests` (21) |
 | Integración de módulos | **50** | `ReportesTests` (11) e `IntegracionModulosTests` (39) |
 | Operaciones de báscula | **26** | `OperacionesBasculaTests` (26) |
 | Seguridad | **49** | `SeguridadTests` (25), `DobleFactorTests` (10) y `SeguridadAccesoTests` (14) |
 | Planificación logística | **47** | `PlanificacionTests` (17) y `PlanificacionOrdenesTests` (30) |
-| **Total de integración** | **215** | |
+| **Total de integración** | **218** | |
 
 | Clase | Casos | Qué comprueba |
 |---|---|---|
-| `MaestrosTests` | 22 | Consultas de maestros por usuario logueado y alta, modificación y baja de tanques y usuarios (validaciones de código, volumen, contraseña y bloqueo cuando el tanque tiene órdenes asociadas) |
+| `MaestrosTests` | 25 | Consultas de maestros por usuario logueado y alta, modificación y baja de tanques y usuarios (validaciones de código, volumen, contraseña y bloqueo de código y capacidad —pero no de la descripción— cuando el tanque tiene órdenes asociadas) |
 | `MaestrosCrudTests` | 21 | Vehículos, conductores y productos: alta, modificación y baja con sus validaciones (patente repetida, pesos y volumen, razón social, tipo de documento, densidad, tolerancia y bloqueo cuando tienen órdenes asociadas) |
 | `ReportesTests` | 11 | Movimientos por período (validación de fechas, períodos sin movimientos y filtro por tipo de orden), panel de control (KPIs) y exigencia de sesión |
 | `IntegracionModulosTests` | 39 | Bajas lógicas, bloqueos por uso en órdenes/pesadas y validaciones de puestos, básculas (IP, certificado vencido, unicidad, renovación de certificado con pesadas previas) y razones sociales (órdenes y vehículos activos); reportes CU080 a CU083 y KPIs (formato JSON, sesión, períodos sin datos, filtros); alta de órdenes de entrega y validación de la cantidad |
@@ -112,6 +112,8 @@ Son 33 casos manuales, con los mismos identificadores que la tabla de casos func
 | MAE-01 | CU057 | Tanque con código repetido | Crear un tanque con el código de otro activo | Se rechaza | Coincide con lo esperado | Aprobado |
 | MAE-02 | CU052 | Báscula con certificado vencido o IP repetida | Cargar una báscula con certificado vencido, y otra con una IP repetida | Ambas se rechazan | Coincide con lo esperado | Aprobado |
 | MAE-03 | CU10-14 | Protecciones de usuarios | Darse de baja a sí mismo, y quitar el rol Administrador de Sistema al último usuario que lo tiene | Ambas operaciones se rechazan | Coincide con lo esperado | Aprobado |
+| MAE-04 | CU058 | Tanque con órdenes asociadas | Cambiar la descripción de un tanque con órdenes; luego cambiar su código o su volumen máximo | La descripción se guarda; el código y el volumen máximo se rechazan | Pendiente de ejecutar | Pendiente |
+| MAE-05 | CU20-24 | Maestro con órdenes asociadas | Modificar y dar de baja un vehículo, conductor, producto, razón social o puesto con órdenes | Ambas operaciones se rechazan con el motivo en pantalla | Pendiente de ejecutar | Pendiente |
 
 ### Reportes y ayuda (REP)
 

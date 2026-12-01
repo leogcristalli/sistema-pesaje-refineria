@@ -83,6 +83,10 @@ public class MaestrosCrudTests : IClassFixture<CilpFactory>
 
         var r = await c.PutAsJsonAsync($"/api/Vehiculos/{id}", Vehiculo(razon, patente, id, maximo: 50_000m));
         Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
+
+        // Un vehículo con órdenes asociadas no puede modificarse.
+        var idConOrden = (int)await Datos.IdPor(c, "/api/Vehiculos", "AE123BC", "id_Vehiculo");
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"/api/Vehiculos/{idConOrden}", Vehiculo(razon, "AE123BC", idConOrden, maximo: 50_000m))).StatusCode);
     }
 
     [Fact]
@@ -105,6 +109,10 @@ public class MaestrosCrudTests : IClassFixture<CilpFactory>
 
         Assert.True((await c.DeleteAsync($"/api/Vehiculos/{id}")).IsSuccessStatusCode);
         Assert.DoesNotContain(patente, await (await c.GetAsync("/api/Vehiculos")).Content.ReadAsStringAsync());
+
+        // Con órdenes asociadas, la baja se rechaza.
+        var idConOrden = (int)await Datos.IdPor(c, "/api/Vehiculos", "AE123BC", "id_Vehiculo");
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.DeleteAsync($"/api/Vehiculos/{idConOrden}")).StatusCode);
     }
 
     [Fact]
@@ -125,7 +133,24 @@ public class MaestrosCrudTests : IClassFixture<CilpFactory>
     public async Task Alta_de_un_conductor_valido()
     {
         var c = await Api.ComoAdmin(_f);
-        Assert.Equal(HttpStatusCode.Created, (await c.PostAsJsonAsync("/api/Conductores", Conductor())).StatusCode);
+        var dto = Conductor();
+        var alta = await c.PostAsJsonAsync("/api/Conductores", dto);
+        Assert.Equal(HttpStatusCode.Created, alta.StatusCode);
+        using var doc = await Jx.Leer(alta);
+        var id = (int)Jx.Entero(doc.RootElement, "id_Conductor")!.Value;
+
+        // Sin órdenes puede modificarse y darse de baja.
+        dto["id_Conductor"] = id;
+        dto["nombre"] = "Modificado";
+        Assert.True((await c.PutAsJsonAsync($"/api/Conductores/{id}", dto)).IsSuccessStatusCode);
+        Assert.True((await c.DeleteAsync($"/api/Conductores/{id}")).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync($"/api/Conductores/{id}")).StatusCode);
+
+        // Con órdenes asociadas, ni se modifica ni se da de baja.
+        var idConOrden = (int)await Datos.IdPor(c, "/api/Conductores", "28456123", "id_Conductor");
+        dto["id_Conductor"] = idConOrden;
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"/api/Conductores/{idConOrden}", dto)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.DeleteAsync($"/api/Conductores/{idConOrden}")).StatusCode);
     }
 
     [Theory]
@@ -161,7 +186,24 @@ public class MaestrosCrudTests : IClassFixture<CilpFactory>
     public async Task Alta_de_un_producto_valido()
     {
         var c = await Api.ComoAdmin(_f);
-        Assert.Equal(HttpStatusCode.Created, (await c.PostAsJsonAsync("/api/Productos", await Producto(c))).StatusCode);
+        var dto = await Producto(c);
+        var alta = await c.PostAsJsonAsync("/api/Productos", dto);
+        Assert.Equal(HttpStatusCode.Created, alta.StatusCode);
+        using var doc = await Jx.Leer(alta);
+        var id = (int)Jx.Entero(doc.RootElement, "id_Producto")!.Value;
+
+        // Sin órdenes puede modificarse y darse de baja.
+        dto["id_Producto"] = id;
+        dto["descripcion"] = "Producto editado " + Guid.NewGuid().ToString("N")[..6];
+        Assert.True((await c.PutAsJsonAsync($"/api/Productos/{id}", dto)).IsSuccessStatusCode);
+        Assert.True((await c.DeleteAsync($"/api/Productos/{id}")).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync($"/api/Productos/{id}")).StatusCode);
+
+        // Con órdenes asociadas, ni se modifica ni se da de baja.
+        var idConOrden = (int)await Datos.IdPor(c, "/api/Productos", "Nafta Súper", "id_Producto");
+        dto["id_Producto"] = idConOrden;
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"/api/Productos/{idConOrden}", dto)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.DeleteAsync($"/api/Productos/{idConOrden}")).StatusCode);
     }
 
     [Theory]

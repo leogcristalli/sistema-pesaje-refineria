@@ -28,23 +28,51 @@ namespace Backend.Controllers
         public async Task<ActionResult<RazonSocial>> Get(int id)
         {
             var item = await _context.RazonesSociales.FindAsync(id);
-            if (item == null) return NotFound();
+            if (item == null || !item.Activo) return NotFound();
             return item;
         }
 
         [HttpPost]
         public async Task<ActionResult<RazonSocial>> Post(RazonSocial item)
         {
+            item.Id_RazonSocial = 0;
+            item.Descripcion = item.Descripcion.Trim();
+            item.CUIT = item.CUIT.Trim();
+            item.Activo = true;
+
             _context.RazonesSociales.Add(item);
             await _context.SaveChangesAsync();
             return CreatedAtAction("Get", new { id = item.Id_RazonSocial }, item);
         }
 
+        private async Task<bool> TieneOrdenesAsync(int id) =>
+            await _context.OrdenDetalles.AnyAsync(od => od.Id_RazonSocialClienteProveedor == id)
+            || await _context.OrdenTransportes.AnyAsync(ot => ot.Id_RazonSocialTransportista == id);
+
         [HttpPut("{id}")]
         public async Task<IActionResult> Put(int id, RazonSocial item)
         {
-            if (id != item.Id_RazonSocial) return BadRequest();
-            _context.Entry(item).State = EntityState.Modified;
+            if (id != item.Id_RazonSocial) return BadRequest("El identificador de la razón social no coincide.");
+
+            var existente = await _context.RazonesSociales.FirstOrDefaultAsync(r => r.Id_RazonSocial == id && r.Activo);
+            if (existente == null) return NotFound();
+
+            if (await TieneOrdenesAsync(id))
+            {
+                return BadRequest($"No se puede modificar la razón social \"{existente.Descripcion}\": tiene órdenes asociadas.");
+            }
+
+            if (!item.EsTransportista && await _context.Vehiculos.AnyAsync(v => v.Activo && v.Id_RazonSocial == id))
+            {
+                return BadRequest($"No se puede quitar el rol de transportista a \"{existente.Descripcion}\": tiene vehículos activos asociados.");
+            }
+
+            existente.Descripcion = item.Descripcion.Trim();
+            existente.CUIT = item.CUIT.Trim();
+            existente.EsCliente = item.EsCliente;
+            existente.EsProveedor = item.EsProveedor;
+            existente.EsTransportista = item.EsTransportista;
+
             await _context.SaveChangesAsync();
             return NoContent();
         }
@@ -52,10 +80,20 @@ namespace Backend.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var item = await _context.RazonesSociales.FindAsync(id);
+            var item = await _context.RazonesSociales.FirstOrDefaultAsync(r => r.Id_RazonSocial == id && r.Activo);
             if (item == null) return NotFound();
+
+            if (await TieneOrdenesAsync(id))
+            {
+                return BadRequest($"No se puede eliminar la razón social \"{item.Descripcion}\": tiene órdenes asociadas.");
+            }
+
+            if (await _context.Vehiculos.AnyAsync(v => v.Activo && v.Id_RazonSocial == id))
+            {
+                return BadRequest($"No se puede eliminar la razón social \"{item.Descripcion}\": tiene vehículos activos asociados.");
+            }
+
             item.Activo = false;
-            _context.Entry(item).State = EntityState.Modified;
             await _context.SaveChangesAsync();
             return NoContent();
         }

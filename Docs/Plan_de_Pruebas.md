@@ -49,10 +49,10 @@ Levantan la API real (`WebApplicationFactory<Program>`) y la consultan por HTTP 
 
 | Clase | Casos | Qué comprueba |
 |---|---|---|
-| `MaestrosTests` | 22 | Consultas de maestros por usuario logueado y alta, modificación y baja de tanques y usuarios (validaciones de código, volumen y contraseña) |
-| `MaestrosCrudTests` | 21 | Vehículos, conductores y productos: alta, modificación y baja con sus validaciones (patente repetida, pesos y volumen, razón social, tipo de documento, densidad y tolerancia) |
+| `MaestrosTests` | 22 | Consultas de maestros por usuario logueado y alta, modificación y baja de tanques y usuarios (validaciones de código, volumen, contraseña y bloqueo cuando el tanque tiene órdenes asociadas) |
+| `MaestrosCrudTests` | 21 | Vehículos, conductores y productos: alta, modificación y baja con sus validaciones (patente repetida, pesos y volumen, razón social, tipo de documento, densidad, tolerancia y bloqueo cuando tienen órdenes asociadas) |
 | `ReportesTests` | 11 | Movimientos por período (validación de fechas, períodos sin movimientos y filtro por tipo de orden), panel de control (KPIs) y exigencia de sesión |
-| `IntegracionModulosTests` | 39 | Bajas lógicas y validaciones de puestos, básculas (IP, certificado vencido, unicidad) y razones sociales; reportes CU080 a CU083 y KPIs (formato JSON, sesión, períodos sin datos, filtros); alta de órdenes de entrega y validación de la cantidad |
+| `IntegracionModulosTests` | 39 | Bajas lógicas, bloqueos por uso en órdenes/pesadas y validaciones de puestos, básculas (IP, certificado vencido, unicidad, renovación de certificado con pesadas previas) y razones sociales (órdenes y vehículos activos); reportes CU080 a CU083 y KPIs (formato JSON, sesión, períodos sin datos, filtros); alta de órdenes de entrega y validación de la cantidad |
 | `OperacionesBasculaTests` | 26 | Búsqueda por patente (pendientes vs. cerradas), lecturas de báscula, pesadas automáticas y manuales (motivo y concurrencia), validaciones de peso y tolerancia y cierre de orden |
 | `SeguridadTests` | 25 | Los 8 endpoints principales exigen sesión (401) y el operador no puede dar de alta maestros (403; el permiso se valida antes que el contenido) |
 | `DobleFactorTests` | 10 | Enrolamiento TOTP, verificación, aislamiento del token de desafío, rechazo de códigos reutilizados, bloqueo tras 5 intentos fallidos y reinicio del 2FA por administrador |

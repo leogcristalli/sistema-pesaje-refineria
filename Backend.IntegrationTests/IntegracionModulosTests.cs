@@ -32,8 +32,9 @@ public class IntegracionModulosTests : IClassFixture<CilpFactory>
     public async Task Un_puesto_con_ordenes_asociadas_no_se_puede_eliminar()
     {
         var c = await Api.ComoAdmin(_f);
-        var id = await Datos.IdPor(c, "/api/Puestos", "Acceso Norte", "id_PuestoExpedicionRecepcion");
+        var id = (int)await Datos.IdPor(c, "/api/Puestos", "Acceso Norte", "id_PuestoExpedicionRecepcion");
         Assert.Equal(HttpStatusCode.BadRequest, (await c.DeleteAsync($"/api/Puestos/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"/api/Puestos/{id}", new { id_PuestoExpedicionRecepcion = id, descripcion = "Puesto renombrado" })).StatusCode);
     }
 
     // ───────────── Básculas: alta, baja lógica y validaciones ─────────────
@@ -57,6 +58,34 @@ public class IntegracionModulosTests : IClassFixture<CilpFactory>
 
         Assert.True((await c.DeleteAsync($"/api/Basculas/{id}")).IsSuccessStatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync($"/api/Basculas/{id}")).StatusCode);
+
+        // Con pesadas registradas: no se puede eliminar ni cambiar sus datos identificatorios, pero sí renovar el certificado.
+        var idConPesadas = (int)await Datos.IdBascula(c, "BC80-001234");
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.DeleteAsync($"/api/Basculas/{idConPesadas}")).StatusCode);
+        using var actual = await Jx.Leer(await c.GetAsync($"/api/Basculas/{idConPesadas}"));
+        var root = actual.RootElement;
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"/api/Basculas/{idConPesadas}", new
+        {
+            id_Bascula = idConPesadas,
+            descripcion = "Nombre cambiado",
+            lote = Jx.Texto(root, "lote"),
+            serie = Jx.Texto(root, "serie"),
+            certificadoHabilitado = Jx.Texto(root, "certificadoHabilitado"),
+            vencimientoCertificado = DateTime.Today.AddYears(2),
+            ip = Jx.Texto(root, "ip"),
+            activo = true
+        })).StatusCode);
+        Assert.True((await c.PutAsJsonAsync($"/api/Basculas/{idConPesadas}", new
+        {
+            id_Bascula = idConPesadas,
+            descripcion = Jx.Texto(root, "descripcion"),
+            lote = Jx.Texto(root, "lote"),
+            serie = Jx.Texto(root, "serie"),
+            certificadoHabilitado = "INTI-REN-" + Guid.NewGuid().ToString("N")[..6],
+            vencimientoCertificado = DateTime.Today.AddYears(2),
+            ip = Jx.Texto(root, "ip"),
+            activo = true
+        })).IsSuccessStatusCode);
     }
 
     [Theory]
@@ -116,6 +145,49 @@ public class IntegracionModulosTests : IClassFixture<CilpFactory>
         var id = (int)await Datos.IdPor(c, "/api/RazonesSociales", "Transportes Patag", "id_RazonSocial");
         var r = await c.PutAsJsonAsync($"/api/RazonesSociales/{id}", new { id_RazonSocial = id + 1, descripcion = "X", cuit = "20-00000000-0", activo = true });
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+
+        // Con órdenes asociadas: ni se modifica ni se da de baja.
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"/api/RazonesSociales/{id}", new
+        {
+            id_RazonSocial = id, descripcion = "Otro Nombre", cuit = "30-71000004-9",
+            esCliente = false, esProveedor = false, esTransportista = true, activo = true
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.DeleteAsync($"/api/RazonesSociales/{id}")).StatusCode);
+
+        // Con vehículos activos asociados: no se da de baja ni se quita el rol transportista hasta dar de baja el vehículo.
+        var altaRs = await c.PostAsJsonAsync("/api/RazonesSociales", new
+        {
+            descripcion = "Transp Prueba " + Guid.NewGuid().ToString("N")[..6],
+            cuit = "30-" + Random.Shared.Next(10_000_000, 99_999_999) + "-9",
+            esCliente = true, esProveedor = false, esTransportista = true
+        });
+        Assert.Equal(HttpStatusCode.Created, altaRs.StatusCode);
+        using var docRs = await Jx.Leer(altaRs);
+        var idRs = (int)Jx.Entero(docRs.RootElement, "id_RazonSocial")!.Value;
+
+        var altaVeh = await c.PostAsJsonAsync("/api/Vehiculos", new
+        {
+            id_RazonSocial = idRs,
+            patenteChasis = $"ZT{Random.Shared.Next(100, 999)}ZZ",
+            patenteAcoplado = "XA000XA",
+            pesoSinCargas = 15_000m,
+            pesoMaximo = 45_000m,
+            volumenMaximo = 40_000m
+        });
+        Assert.Equal(HttpStatusCode.Created, altaVeh.StatusCode);
+        using var docVeh = await Jx.Leer(altaVeh);
+        var idVeh = (int)Jx.Entero(docVeh.RootElement, "id_Vehiculo")!.Value;
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.DeleteAsync($"/api/RazonesSociales/{idRs}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"/api/RazonesSociales/{idRs}", new
+        {
+            id_RazonSocial = idRs, descripcion = Jx.Texto(docRs.RootElement, "descripcion"),
+            cuit = Jx.Texto(docRs.RootElement, "cuit"),
+            esCliente = true, esProveedor = false, esTransportista = false
+        })).StatusCode);
+
+        Assert.True((await c.DeleteAsync($"/api/Vehiculos/{idVeh}")).IsSuccessStatusCode);
+        Assert.True((await c.DeleteAsync($"/api/RazonesSociales/{idRs}")).IsSuccessStatusCode);
     }
 
     [Fact]

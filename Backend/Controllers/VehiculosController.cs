@@ -24,38 +24,51 @@ namespace Backend.Controllers
             return await _context.Vehiculos.Where(v => v.Activo).OrderBy(v => v.Id_Vehiculo).ToListAsync();
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Vehiculo>> PostVehiculo(Vehiculo vehiculo)
+        // Reglas de CU21 (alta) y modificación de vehículos.
+        private async Task<string?> ValidarReglasAsync(Vehiculo vehiculo, int idActual)
         {
             if (string.IsNullOrWhiteSpace(vehiculo.PatenteChasis))
-                return BadRequest("La patente del chasis es requerida.");
+                return "La patente del chasis es requerida.";
 
             vehiculo.PatenteChasis = vehiculo.PatenteChasis.Trim().ToUpper();
             vehiculo.PatenteAcoplado = vehiculo.PatenteAcoplado?.Trim().ToUpper() ?? "";
 
             // CU21: Unicidad de la patente del chasis
             var existePatente = await _context.Vehiculos
-                .AnyAsync(v => v.Activo && v.PatenteChasis == vehiculo.PatenteChasis);
+                .AnyAsync(v => v.Activo && v.Id_Vehiculo != idActual && v.PatenteChasis == vehiculo.PatenteChasis);
             if (existePatente)
-                return BadRequest($"Ya existe un vehículo activo registrado con la patente de chasis {vehiculo.PatenteChasis}.");
+                return idActual == 0
+                    ? $"Ya existe un vehículo activo registrado con la patente de chasis {vehiculo.PatenteChasis}."
+                    : $"Ya existe otro vehículo activo registrado con la patente de chasis {vehiculo.PatenteChasis}.";
 
             // CU21: Validación de valores positivos y coherencia de pesos
             if (vehiculo.PesoSinCargas <= 0)
-                return BadRequest("El peso sin carga debe ser mayor a 0 kg.");
+                return "El peso sin carga debe ser mayor a 0 kg.";
 
             if (vehiculo.PesoMaximo <= 0)
-                return BadRequest("El peso máximo debe ser mayor a 0 kg.");
+                return "El peso máximo debe ser mayor a 0 kg.";
 
             if (vehiculo.VolumenMaximo <= 0)
-                return BadRequest("El volumen máximo debe ser mayor a 0 L.");
+                return "El volumen máximo debe ser mayor a 0 L.";
 
             if (vehiculo.PesoMaximo <= vehiculo.PesoSinCargas)
-                return BadRequest("El peso máximo debe ser mayor al peso sin carga.");
+                return "El peso máximo debe ser mayor al peso sin carga.";
 
             // RN04: la razón social asociada debe existir y estar activa
             if (!await _context.RazonesSociales.AnyAsync(r => r.Id_RazonSocial == vehiculo.Id_RazonSocial && r.Activo))
-                return BadRequest("La razón social asociada no existe o no está activa.");
+                return "La razón social asociada no existe o no está activa.";
 
+            return null;
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<Vehiculo>> PostVehiculo(Vehiculo vehiculo)
+        {
+            var error = await ValidarReglasAsync(vehiculo, 0);
+            if (error != null) return BadRequest(error);
+
+            vehiculo.Id_Vehiculo = 0;
+            vehiculo.Activo = true;
             _context.Vehiculos.Add(vehiculo);
             await _context.SaveChangesAsync();
             return CreatedAtAction("GetVehiculo", new { id = vehiculo.Id_Vehiculo }, vehiculo);
@@ -65,9 +78,10 @@ namespace Backend.Controllers
         public async Task<ActionResult<Vehiculo>> GetVehiculo(int id)
         {
             var item = await _context.Vehiculos.FindAsync(id);
-            if (item == null) return NotFound();
+            if (item == null || !item.Activo) return NotFound();
             return item;
         }
+
         [HttpPut("{id}")]
         public async Task<IActionResult> PutVehiculo(int id, Vehiculo vehiculo)
         {
@@ -76,67 +90,43 @@ namespace Backend.Controllers
                 return BadRequest("El identificador del vehículo no coincide.");
             }
 
-            if (string.IsNullOrWhiteSpace(vehiculo.PatenteChasis))
-                return BadRequest("La patente del chasis es requerida.");
-
-            vehiculo.PatenteChasis = vehiculo.PatenteChasis.Trim().ToUpper();
-            vehiculo.PatenteAcoplado = vehiculo.PatenteAcoplado?.Trim().ToUpper() ?? "";
-
-            // CU21: Unicidad de la patente del chasis (excluyendo el vehículo actual)
-            var existePatente = await _context.Vehiculos
-                .AnyAsync(v => v.Activo && v.Id_Vehiculo != id && v.PatenteChasis == vehiculo.PatenteChasis);
-            if (existePatente)
-                return BadRequest($"Ya existe otro vehículo activo registrado con la patente de chasis {vehiculo.PatenteChasis}.");
-
-            // CU21: Validación de valores positivos y coherencia de pesos
-            if (vehiculo.PesoSinCargas <= 0)
-                return BadRequest("El peso sin carga debe ser mayor a 0 kg.");
-
-            if (vehiculo.PesoMaximo <= 0)
-                return BadRequest("El peso máximo debe ser mayor a 0 kg.");
-
-            if (vehiculo.VolumenMaximo <= 0)
-                return BadRequest("El volumen máximo debe ser mayor a 0 L.");
-
-            if (vehiculo.PesoMaximo <= vehiculo.PesoSinCargas)
-                return BadRequest("El peso máximo debe ser mayor al peso sin carga.");
-
-            // RN04: la razón social asociada debe existir y estar activa
-            if (!await _context.RazonesSociales.AnyAsync(r => r.Id_RazonSocial == vehiculo.Id_RazonSocial && r.Activo))
-                return BadRequest("La razón social asociada no existe o no está activa.");
-
-            _context.Entry(vehiculo).State = EntityState.Modified;
-
-            try
+            var existente = await _context.Vehiculos.FirstOrDefaultAsync(v => v.Id_Vehiculo == id && v.Activo);
+            if (existente == null)
             {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!_context.Vehiculos.Any(e => e.Id_Vehiculo == id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
+                return NotFound();
             }
 
+            // Un vehículo asignado a órdenes de transporte no puede modificarse: alteraría pesadas e historial.
+            if (await _context.OrdenTransportes.AnyAsync(ot => ot.Id_Vehiculo == id))
+                return BadRequest($"No se puede modificar el vehículo {existente.PatenteChasis}: tiene órdenes de transporte asociadas.");
+
+            var error = await ValidarReglasAsync(vehiculo, id);
+            if (error != null) return BadRequest(error);
+
+            existente.Id_RazonSocial = vehiculo.Id_RazonSocial;
+            existente.PatenteChasis = vehiculo.PatenteChasis;
+            existente.PatenteAcoplado = vehiculo.PatenteAcoplado;
+            existente.PesoSinCargas = vehiculo.PesoSinCargas;
+            existente.PesoMaximo = vehiculo.PesoMaximo;
+            existente.VolumenMaximo = vehiculo.VolumenMaximo;
+
+            await _context.SaveChangesAsync();
             return NoContent();
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteVehiculo(int id)
         {
-            var vehiculo = await _context.Vehiculos.FindAsync(id);
+            var vehiculo = await _context.Vehiculos.FirstOrDefaultAsync(v => v.Id_Vehiculo == id && v.Activo);
             if (vehiculo == null)
             {
                 return NotFound();
             }
 
+            if (await _context.OrdenTransportes.AnyAsync(ot => ot.Id_Vehiculo == id))
+                return BadRequest($"No se puede eliminar el vehículo {vehiculo.PatenteChasis}: tiene órdenes de transporte asociadas.");
+
             vehiculo.Activo = false;
-            _context.Entry(vehiculo).State = EntityState.Modified;
             await _context.SaveChangesAsync();
 
             return NoContent();

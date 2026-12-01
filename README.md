@@ -12,7 +12,7 @@ Proyecto Final de la carrera de Ingeniería en Sistemas de Información (Univers
 - **Reportes y Panel de Control:** movimientos por período y por producto, duración promedio de las órdenes, ocupación por báscula e indicadores del día, siempre calculados sobre datos reales.
 - **Control de acceso:** inicio de sesión con JWT, roles configurables y permisos por pantalla, aplicados tanto en la API como en la interfaz. Los perfiles administrativos usan además doble factor de autenticación (TOTP con aplicación autenticadora).
 - **Auditoría:** cada alta y modificación registra fecha y usuario de la aplicación.
-- **Administración de maestros:** vehículos, conductores, productos, razones sociales, básculas, tanques, puestos, dispositivos de detección, roles y usuarios.
+- **Administración de maestros:** vehículos, conductores, productos, razones sociales, básculas, tanques, puestos, dispositivos de detección, roles y usuarios, con protección de integridad para registros utilizados en órdenes o pesadas.
 
 ## Stack
 

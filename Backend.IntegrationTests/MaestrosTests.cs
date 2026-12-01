@@ -70,6 +70,10 @@ public class MaestrosTests : IClassFixture<CilpFactory>
         var id = (int)await IdPor(c, "/api/Tanques", "TK-101", "id_Tanque");
         var r = await c.PutAsJsonAsync($"/api/Tanques/{id}", Tanque("TK-101", max: 1_000m, ocupado: 3_200_000m, id: id));
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+
+        // Un tanque asociado a órdenes tampoco puede modificarse aunque el volumen máximo alcance.
+        var idConOrden = (int)await IdPor(c, "/api/Tanques", "TK-B1", "id_Tanque");
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"/api/Tanques/{idConOrden}", Tanque("TK-B1", max: 50_000m, id: idConOrden))).StatusCode);
     }
 
     [Fact]
@@ -86,6 +90,9 @@ public class MaestrosTests : IClassFixture<CilpFactory>
         var c = await Api.ComoAdmin(_f);
         var id = await IdPor(c, "/api/Tanques", "TK-101", "id_Tanque");
         Assert.Equal(HttpStatusCode.BadRequest, (await c.DeleteAsync($"/api/Tanques/{id}")).StatusCode);
+
+        var idConOrden = await IdPor(c, "/api/Tanques", "TK-B1", "id_Tanque");
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.DeleteAsync($"/api/Tanques/{idConOrden}")).StatusCode);
     }
 
     [Fact]

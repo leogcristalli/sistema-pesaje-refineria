@@ -24,37 +24,48 @@ namespace Backend.Controllers
             return await _context.Basculas.Where(b => b.Activo).OrderBy(b => b.Id_Bascula).ToListAsync();
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Bascula>> Post(Bascula item)
+        // Reglas de CU052 (crear) y CU053 (modificar).
+        private async Task<string?> ValidarReglasAsync(Bascula item, int idActual)
         {
+            item.Descripcion = item.Descripcion?.Trim() ?? "";
+            item.Lote = item.Lote?.Trim() ?? "";
+            item.Serie = item.Serie?.Trim() ?? "";
+            item.CertificadoHabilitado = item.CertificadoHabilitado?.Trim() ?? "";
             item.IP = item.IP?.Trim() ?? "";
 
             // CU052 RN1: Fecha de vencimiento del certificado debe ser posterior a la actual
             if (item.VencimientoCertificado.Date <= DateTime.Today)
-            {
-                return BadRequest("La fecha de vencimiento del certificado debe ser posterior a la fecha actual.");
-            }
+                return "La fecha de vencimiento del certificado debe ser posterior a la fecha actual.";
 
             // CU052 RN2: Formato IPv4 válido
             if (!IsValidIPv4(item.IP))
-            {
-                return BadRequest("La dirección IP debe tener un formato IPv4 válido (ej. 192.168.1.50).");
-            }
+                return "La dirección IP debe tener un formato IPv4 válido (ej. 192.168.1.50).";
 
             // CU052 RN3: IP única entre básculas activas
             var existeIp = await _context.Basculas
-                .AnyAsync(b => b.Activo && b.IP == item.IP);
+                .AnyAsync(b => b.Activo && b.Id_Bascula != idActual && b.IP == item.IP);
             if (existeIp)
-            {
-                return BadRequest($"Ya existe una báscula activa registrada con la dirección IP {item.IP}.");
-            }
+                return idActual == 0
+                    ? $"Ya existe una báscula activa registrada con la dirección IP {item.IP}."
+                    : $"Ya existe otra báscula activa registrada con la dirección IP {item.IP}.";
 
-            // CU052 RN4: la combinación de lote, serie y certificado habilitado debe ser única
-            if (await ExisteCombinacionAsync(item, 0))
-            {
-                return BadRequest("Ya existe una báscula activa con la misma combinación de lote, serie y certificado habilitado.");
-            }
+            // CU052 RN4 / CU053: la combinación de lote, serie y certificado habilitado debe ser única
+            if (await ExisteCombinacionAsync(item, idActual))
+                return idActual == 0
+                    ? "Ya existe una báscula activa con la misma combinación de lote, serie y certificado habilitado."
+                    : "Ya existe otra báscula activa con la misma combinación de lote, serie y certificado habilitado.";
 
+            return null;
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<Bascula>> Post(Bascula item)
+        {
+            var error = await ValidarReglasAsync(item, 0);
+            if (error != null) return BadRequest(error);
+
+            item.Id_Bascula = 0;
+            item.Activo = true;
             _context.Basculas.Add(item);
             await _context.SaveChangesAsync();
             return CreatedAtAction("Get", new { id = item.Id_Bascula }, item);
@@ -73,56 +84,46 @@ namespace Backend.Controllers
         {
             if (id != item.Id_Bascula) return BadRequest("El identificador de la báscula no coincide.");
 
-            item.IP = item.IP?.Trim() ?? "";
+            var existente = await _context.Basculas.FirstOrDefaultAsync(b => b.Id_Bascula == id && b.Activo);
+            if (existente == null) return NotFound();
 
-            // CU052 RN1: Fecha de vencimiento del certificado debe ser posterior a la actual
-            if (item.VencimientoCertificado.Date <= DateTime.Today)
-            {
-                return BadRequest("La fecha de vencimiento del certificado debe ser posterior a la fecha actual.");
-            }
+            var error = await ValidarReglasAsync(item, id);
+            if (error != null) return BadRequest(error);
 
-            // CU052 RN2: Formato IPv4 válido
-            if (!IsValidIPv4(item.IP))
+            // Si la báscula ya registró pesadas, se preservan sus datos identificatorios para no
+            // alterar tickets ni reportes históricos; solo se permite renovar el certificado habilitado.
+            var tienePesadas = await _context.Pesadas.AnyAsync(p => p.Id_Bascula == id);
+            if (tienePesadas && (
+                !string.Equals(item.Descripcion, existente.Descripcion, StringComparison.Ordinal)
+                || !string.Equals(item.Lote, existente.Lote, StringComparison.Ordinal)
+                || !string.Equals(item.Serie, existente.Serie, StringComparison.Ordinal)
+                || !string.Equals(item.IP, existente.IP, StringComparison.Ordinal)))
             {
-                return BadRequest("La dirección IP debe tener un formato IPv4 válido (ej. 192.168.1.50).");
-            }
-
-            // CU052 RN3: IP única entre básculas activas
-            var existeIp = await _context.Basculas
-                .AnyAsync(b => b.Activo && b.Id_Bascula != id && b.IP == item.IP);
-            if (existeIp)
-            {
-                return BadRequest($"Ya existe otra báscula activa registrada con la dirección IP {item.IP}.");
+                return BadRequest($"La báscula \"{existente.Descripcion}\" tiene pesadas registradas: no puede modificarse su descripción, serie, lote ni IP (solo puede renovar el certificado).");
             }
 
-            // CU053: la combinación de lote, serie y certificado habilitado debe seguir siendo única
-            if (await ExisteCombinacionAsync(item, id))
-            {
-                return BadRequest("Ya existe otra báscula activa con la misma combinación de lote, serie y certificado habilitado.");
-            }
+            existente.Descripcion = item.Descripcion;
+            existente.Lote = item.Lote;
+            existente.Serie = item.Serie;
+            existente.CertificadoHabilitado = item.CertificadoHabilitado;
+            existente.VencimientoCertificado = item.VencimientoCertificado;
+            existente.IP = item.IP;
 
-            _context.Entry(item).State = EntityState.Modified;
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!_context.Basculas.Any(e => e.Id_Bascula == id)) return NotFound();
-                else throw;
-            }
+            await _context.SaveChangesAsync();
             return NoContent();
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var item = await _context.Basculas.FindAsync(id);
+            var item = await _context.Basculas.FirstOrDefaultAsync(b => b.Id_Bascula == id && b.Activo);
             if (item == null) return NotFound();
 
-            // Baja lógica para mantener integridad referencial histórica con t_Pesada
+            if (await _context.Pesadas.AnyAsync(p => p.Id_Bascula == id))
+                return BadRequest($"No se puede eliminar la báscula \"{item.Descripcion}\": tiene pesadas registradas.");
+
+            // Baja lógica
             item.Activo = false;
-            _context.Entry(item).State = EntityState.Modified;
             await _context.SaveChangesAsync();
             return NoContent();
         }

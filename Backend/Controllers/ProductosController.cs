@@ -27,63 +27,74 @@ namespace Backend.Controllers
         [HttpPost]
         public async Task<ActionResult<Producto>> PostProducto(Producto producto)
         {
+            if (!await _context.UnidadesMedida.AnyAsync(u => u.Id_UnidadMedida == producto.Id_UnidadMedida && u.Activo))
+                return BadRequest("La unidad de medida no existe o no está activa.");
+
+            producto.Id_Producto = 0;
+            producto.Descripcion = producto.Descripcion.Trim();
+            producto.Activo = true;
+
             _context.Productos.Add(producto);
             await _context.SaveChangesAsync();
             return CreatedAtAction("GetProducto", new { id = producto.Id_Producto }, producto);
         }
 
-         [HttpGet("{id}")]
+        [HttpGet("{id}")]
         public async Task<ActionResult<Producto>> GetProducto(int id)
         {
             var producto = await _context.Productos.FindAsync(id);
 
-            if (producto == null)
+            if (producto == null || !producto.Activo)
             {
                 return NotFound();
             }
 
             return producto;
         }
+
         [HttpPut("{id}")]
         public async Task<IActionResult> PutProducto(int id, Producto producto)
         {
             if (id != producto.Id_Producto)
             {
-                return BadRequest();
+                return BadRequest("El identificador del producto no coincide.");
             }
 
-            _context.Entry(producto).State = EntityState.Modified;
-
-            try
+            var existente = await _context.Productos.FirstOrDefaultAsync(p => p.Id_Producto == id && p.Activo);
+            if (existente == null)
             {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!_context.Productos.Any(e => e.Id_Producto == id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
+                return NotFound();
             }
 
+            // Un producto usado en órdenes no puede modificarse: densidad, tolerancia y nombre afectan reservas, pesadas y reportes.
+            if (await _context.OrdenDetalles.AnyAsync(od => od.Id_Producto == id))
+                return BadRequest($"No se puede modificar el producto \"{existente.Descripcion}\": tiene órdenes asociadas.");
+
+            if (!await _context.UnidadesMedida.AnyAsync(u => u.Id_UnidadMedida == producto.Id_UnidadMedida && u.Activo))
+                return BadRequest("La unidad de medida no existe o no está activa.");
+
+            existente.Descripcion = producto.Descripcion.Trim();
+            existente.Densidad = producto.Densidad;
+            existente.Id_UnidadMedida = producto.Id_UnidadMedida;
+            existente.ToleranciaPorc = producto.ToleranciaPorc;
+
+            await _context.SaveChangesAsync();
             return NoContent();
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteProducto(int id)
         {
-            var producto = await _context.Productos.FindAsync(id);
+            var producto = await _context.Productos.FirstOrDefaultAsync(p => p.Id_Producto == id && p.Activo);
             if (producto == null)
             {
                 return NotFound();
             }
 
+            if (await _context.OrdenDetalles.AnyAsync(od => od.Id_Producto == id))
+                return BadRequest($"No se puede eliminar el producto \"{producto.Descripcion}\": tiene órdenes asociadas.");
+
             producto.Activo = false;
-            _context.Entry(producto).State = EntityState.Modified;
             await _context.SaveChangesAsync();
 
             return NoContent();

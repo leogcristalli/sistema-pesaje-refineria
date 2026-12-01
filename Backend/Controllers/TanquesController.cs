@@ -125,6 +125,10 @@ namespace Backend.Controllers
             var tanque = await _context.Tanques.FirstOrDefaultAsync(t => t.Id_Tanque == id && t.Activo);
             if (tanque == null) return NotFound();
 
+            // Un tanque vinculado a órdenes no puede modificarse: su código e historial quedan atados a esas operaciones.
+            if (await _context.TanqueAlmacenamientos.AnyAsync(ta => ta.Id_Tanque == id))
+                return BadRequest($"No se puede modificar el tanque {tanque.Codigo}: tiene órdenes asociadas.");
+
             var error = await ValidarReglasAsync(datos, id);
             if (error != null) return BadRequest(error);
 
@@ -151,6 +155,10 @@ namespace Backend.Controllers
             // Un tanque que todavía almacena producto no puede darse de baja.
             if (tanque.VolumenOcupado > 0)
                 return BadRequest($"No se puede eliminar el tanque {tanque.Codigo}: tiene {tanque.VolumenOcupado:N2} L ocupados.");
+
+            // Tampoco puede darse de baja si estuvo vinculado a órdenes (incluso si luego se liberó el volumen).
+            if (await _context.TanqueAlmacenamientos.AnyAsync(ta => ta.Id_Tanque == id))
+                return BadRequest($"No se puede eliminar el tanque {tanque.Codigo}: tiene órdenes asociadas.");
 
             tanque.Activo = false;
             await _context.SaveChangesAsync();

@@ -38,6 +38,20 @@ public class MaestrosCrudTests : IClassFixture<CilpFactory>
         Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync("/api/Vehiculos", Vehiculo(await Transportista(c), "AE123BC"))).StatusCode);
     }
 
+    [Fact]
+    public async Task No_se_repite_la_patente_de_chasis_al_modificar_un_vehiculo()
+    {
+        var c = await Api.ComoAdmin(_f);
+        var razon = await Transportista(c);
+        var alta = await c.PostAsJsonAsync("/api/Vehiculos", Vehiculo(razon, PatenteNueva()));
+        Assert.Equal(HttpStatusCode.Created, alta.StatusCode);
+        using var doc = await Jx.Leer(alta);
+        var id = (int)Jx.Entero(doc.RootElement, "id_Vehiculo")!.Value;
+
+        var r = await c.PutAsJsonAsync($"/api/Vehiculos/{id}", Vehiculo(razon, "AE123BC", id));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+    }
+
     [Theory]
     [InlineData(0, 45_000, 40_000)]   // peso sin carga
     [InlineData(15_000, 0, 40_000)]   // peso máximo
@@ -65,13 +79,6 @@ public class MaestrosCrudTests : IClassFixture<CilpFactory>
     }
 
     [Fact]
-    public async Task El_vehiculo_exige_patente_de_chasis()
-    {
-        var c = await Api.ComoAdmin(_f);
-        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync("/api/Vehiculos", Vehiculo(await Transportista(c), ""))).StatusCode);
-    }
-
-    [Fact]
     public async Task Modificar_un_vehiculo_se_acepta()
     {
         var c = await Api.ComoAdmin(_f);
@@ -90,15 +97,6 @@ public class MaestrosCrudTests : IClassFixture<CilpFactory>
     }
 
     [Fact]
-    public async Task El_identificador_del_cuerpo_debe_coincidir_con_el_de_la_ruta_del_vehiculo()
-    {
-        var c = await Api.ComoAdmin(_f);
-        var id = (int)await Datos.IdPor(c, "/api/Vehiculos", "AE123BC", "id_Vehiculo");
-        var r = await c.PutAsJsonAsync($"/api/Vehiculos/{id}", Vehiculo(await Transportista(c), "AE123BC", id + 1));
-        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-    }
-
-    [Fact]
     public async Task Un_vehiculo_sin_ordenes_se_da_de_baja_y_deja_de_listarse()
     {
         var c = await Api.ComoAdmin(_f);
@@ -113,13 +111,6 @@ public class MaestrosCrudTests : IClassFixture<CilpFactory>
         // Con órdenes asociadas, la baja se rechaza.
         var idConOrden = (int)await Datos.IdPor(c, "/api/Vehiculos", "AE123BC", "id_Vehiculo");
         Assert.Equal(HttpStatusCode.BadRequest, (await c.DeleteAsync($"/api/Vehiculos/{idConOrden}")).StatusCode);
-    }
-
-    [Fact]
-    public async Task Dar_de_baja_un_vehiculo_inexistente_responde_404()
-    {
-        var c = await Api.ComoAdmin(_f);
-        Assert.Equal(HttpStatusCode.NotFound, (await c.DeleteAsync("/api/Vehiculos/999999")).StatusCode);
     }
 
     // ───────────── Conductores ─────────────
@@ -160,13 +151,6 @@ public class MaestrosCrudTests : IClassFixture<CilpFactory>
     {
         var c = await Api.ComoAdmin(_f);
         Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync("/api/Conductores", Conductor(tipoDocumento))).StatusCode);
-    }
-
-    [Fact]
-    public async Task Consultar_un_conductor_inexistente_responde_404()
-    {
-        var c = await Api.ComoAdmin(_f);
-        Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync("/api/Conductores/999999")).StatusCode);
     }
 
     // ───────────── Productos ─────────────

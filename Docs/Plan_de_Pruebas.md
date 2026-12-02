@@ -23,7 +23,7 @@ Verificar que el sistema cumple las reglas de negocio de la especificación (`Do
 
 ## 4. Pruebas automáticas
 
-En total son **252 casos automáticos**: 34 unitarios y 218 de integración. Cada `[Fact]` y cada `[InlineData]` cuenta como un caso.
+En total son **249 casos automáticos**: 34 unitarios y 215 de integración. Cada `[Fact]` y cada `[InlineData]` cuenta como un caso.
 
 ### Unitarias (`Backend.Tests` — 34 casos)
 
@@ -34,7 +34,7 @@ En total son **252 casos automáticos**: 34 unitarios y 218 de integración. Cad
 
 Corresponden a la fila "Doble factor (unitarias)" del informe.
 
-### Integración (`Backend.IntegrationTests` — 218 casos)
+### Integración (`Backend.IntegrationTests` — 215 casos)
 
 Levantan la API real (`WebApplicationFactory<Program>`) y la consultan por HTTP contra la base de demostración (ejecutan `reset_demo.sql` antes de cada clase; usar solo con la base de demostración). `OrdenesHelper` es una clase de apoyo que arma las órdenes de prueba; no cuenta casos.
 

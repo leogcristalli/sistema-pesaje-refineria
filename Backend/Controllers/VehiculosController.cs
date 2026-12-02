@@ -81,16 +81,6 @@ namespace Backend.Controllers
             var error = await ValidarReglasAsync(vehiculo, 0);
             if (error != null) return BadRequest(error);
 
-
-            return null;
-        }
-
-        [HttpPost]
-        public async Task<ActionResult<Vehiculo>> PostVehiculo(Vehiculo vehiculo)
-        {
-            var error = await ValidarReglasAsync(vehiculo, 0);
-            if (error != null) return BadRequest(error);
-
             vehiculo.Id_Vehiculo = 0;
             vehiculo.Activo = true;
             _context.Vehiculos.Add(vehiculo);

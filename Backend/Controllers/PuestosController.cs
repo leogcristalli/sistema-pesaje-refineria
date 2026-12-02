@@ -93,6 +93,10 @@ namespace Backend.Controllers
                 .FirstOrDefaultAsync(p => p.Id_PuestoExpedicionRecepcion == id && p.Activo);
             if (puesto == null) return NotFound();
 
+            // Un puesto con órdenes asociadas no puede modificarse: alteraría el historial.
+            if (await _context.Ordenes.AnyAsync(o => o.Id_PuestoExpedicionRecepcion == id))
+                return BadRequest($"No se puede modificar el puesto \"{puesto.Descripcion}\": tiene órdenes asociadas.");
+
             var error = ValidarReglas(datos);
             if (error != null) return BadRequest(error);
 
@@ -110,7 +114,7 @@ namespace Backend.Controllers
                 .FirstOrDefaultAsync(p => p.Id_PuestoExpedicionRecepcion == id && p.Activo);
             if (puesto == null) return NotFound();
 
-            // Un puesto con órdenes asociadas no puede darse de baja: se perdería su trazabilidad.
+            // Un puesto con órdenes asociadas no puede darse de baja: se perdería su historial.
             var tieneOrdenes = await _context.Ordenes
                 .AnyAsync(o => o.Id_PuestoExpedicionRecepcion == id);
             if (tieneOrdenes)

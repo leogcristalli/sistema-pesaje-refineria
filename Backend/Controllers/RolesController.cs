@@ -158,7 +158,8 @@ namespace Backend.Controllers
                 return BadRequest("No se puede eliminar el rol Administrador de Sistema.");
 
             // RN04: no se puede eliminar un rol que tiene usuarios activos asignados
-            var enUso = await _context.UsuarioRoles.AnyAsync(u => u.Id_Rol == id && u.Activo);
+            var enUso = await _context.UsuarioRoles.AnyAsync(u =>
+                u.Id_Rol == id && u.Activo && _context.Usuarios.Any(usr => usr.Id_Usuario == u.Id_Usuario && usr.Activo));
             if (enUso)
                 return BadRequest($"No se puede eliminar el rol \"{rol.Descripcion}\": tiene usuarios asignados.");
 

@@ -166,6 +166,44 @@ INNER JOIN dbo.t_Rol r ON r.Id_Rol = v.IdRol
 WHERE NOT EXISTS (SELECT 1 FROM dbo.t_UsuarioRol x WHERE x.Id_Usuario = u.Id_Usuario AND x.Id_Rol = v.IdRol);
 
 -------------------------------------------------------------------------------
+PRINT N'testdata Maestros de demostración SIN órdenes (para mostrar modificar y dar de baja)';
+-------------------------------------------------------------------------------
+-- Todos los maestros de arriba tienen órdenes o pesadas, así que la aplicación bloquea editarlos y
+-- darlos de baja (a propósito: protege el historial). Estos no se usan en ninguna orden, por lo
+-- que se pueden modificar y eliminar libremente durante la demostración. Si se usan en una orden de
+-- prueba, reset_demo.sql la borra y vuelven a quedar libres.
+INSERT INTO dbo.t_Producto (Descripcion_Producto, Densidad_Producto, Id_UnidadMedida, ToleranciaPorc_Producto)
+SELECT N'Producto de Demostración', 0.800, @Litros, 0.50
+WHERE NOT EXISTS (SELECT 1 FROM dbo.t_Producto p WHERE p.Descripcion_Producto = N'Producto de Demostración');
+
+INSERT INTO dbo.t_RazonSocial (Descripcion_RazonSocial, CUIT_RazonSocial, EsProveedor_RazonSocial, EsCliente_RazonSocial, EsTransportista_RazonSocial)
+SELECT N'Empresa de Demostración S.A.', '30-71000099-1', 1, 1, 1
+WHERE NOT EXISTS (SELECT 1 FROM dbo.t_RazonSocial r WHERE r.CUIT_RazonSocial = '30-71000099-1');
+
+INSERT INTO dbo.t_Vehiculo (Id_RazonSocial, PatenteChasis_Vehiculo, PatenteAcoplado_Vehiculo, PesoSinCargar_Vehiculo, PesoMaximo_Vehiculo, VolumenMaximo_Vehiculo)
+SELECT r.Id_RazonSocial, 'DM123AA', 'DM456BB', 15000.00, 45000.00, 35000.00
+FROM dbo.t_RazonSocial r
+WHERE r.CUIT_RazonSocial = '30-71000099-1'
+  AND NOT EXISTS (SELECT 1 FROM dbo.t_Vehiculo x WHERE x.PatenteChasis_Vehiculo = 'DM123AA');
+
+INSERT INTO dbo.t_Conductor (Apellido_Conductor, Nombre_Conductor, Id_TipoDocumento, NroDocumento_Conductor)
+SELECT N'Demostración', N'Carlos', @DNI, '10000001'
+WHERE NOT EXISTS (SELECT 1 FROM dbo.t_Conductor c WHERE c.Id_TipoDocumento = @DNI AND c.NroDocumento_Conductor = '10000001');
+
+INSERT INTO dbo.t_Tanque (Codigo_Tanque, Descripcion_Tanque, VolumenMaximo_Tanque, VolumenOcupado_Tanque)
+SELECT 'TK-DEMO', N'Tanque de Demostración', 100000.00, 0.00
+WHERE NOT EXISTS (SELECT 1 FROM dbo.t_Tanque t WHERE t.Codigo_Tanque = 'TK-DEMO');
+
+INSERT INTO dbo.t_PuestoExpedicionRecepcion (Descripcion_PuestoExpedicionRecepcion)
+SELECT N'Puesto de Demostración'
+WHERE NOT EXISTS (SELECT 1 FROM dbo.t_PuestoExpedicionRecepcion p WHERE p.Descripcion_PuestoExpedicionRecepcion = N'Puesto de Demostración');
+
+-- Certificado a un año vista desde el día en que se corre el script (no vence durante la demo).
+INSERT INTO dbo.t_Bascula (Descripcion_Bascula, Lote_Bascula, Serie_Bascula, CertificadoHabilitado_Bascula, VencimientoCertificado_Bascula, IP_Bascula)
+SELECT N'Báscula de Demostración', 'L-DEMO-01', 'BC80-DEMO01', 'INTI-DEMO-0001', DATEADD(YEAR, 1, CAST(GETDATE() AS DATE)), '192.168.10.99'
+WHERE NOT EXISTS (SELECT 1 FROM dbo.t_Bascula b WHERE b.Serie_Bascula = 'BC80-DEMO01');
+
+-------------------------------------------------------------------------------
 PRINT N'testdata Órdenes de transporte con planificación y pesadas';
 -------------------------------------------------------------------------------
 -- Cada OT crea: t_Orden + t_OrdenDetalle + t_OrdenTransporte + t_Planificacion

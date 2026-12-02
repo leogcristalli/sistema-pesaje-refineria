@@ -23,6 +23,8 @@ Verificar que el sistema cumple las reglas de negocio de la especificación (`Do
 
 ## 4. Pruebas automáticas
 
+En total son **269 casos automáticos**: 54 unitarios y 215 de integración. Cada `[Fact]` y cada `[InlineData]` cuenta como un caso.
+
 ### Unitarias (`Backend.Tests` — 54 casos)
 
 | Clase | Qué comprueba |
@@ -31,9 +33,9 @@ Verificar que el sistema cumple las reglas de negocio de la especificación (`Do
 | `ProtectorTotpTests` | Cifrado y descifrado del secreto; que no quede en claro; resultados distintos por cada cifrado; rechazo con otra clave, con valores alterados o inexistentes; error si falta `Jwt:Key` |
 | `PatentesTests` | Normalización de patentes argentinas (`AA123BB` y `AAA123`), corrección de caracteres ambiguos (`O`/`0`, `I`/`1`, `B`/`8`, `S`/`5`, `Z`/`2`, `G`/`6`), tolerancia de hasta 1 carácter y resolución de empates |
 
-### Integración (`Backend.IntegrationTests` — 111 casos)
+### Integración (`Backend.IntegrationTests` — 215 casos)
 
-Levantan la API real (`WebApplicationFactory<Program>`) y la consultan por HTTP contra la base de demostración (ejecutan `reset_demo.sql` antes de cada clase; usar solo con la base de demostración).
+Levantan la API real (`WebApplicationFactory<Program>`) y la consultan por HTTP contra la base de demostración (ejecutan `reset_demo.sql` antes de cada clase; usar solo con la base de demostración). `OrdenesHelper` es una clase de apoyo que arma las órdenes de prueba; no cuenta casos.
 
 | Clase | Casos | Qué comprueba |
 |---|---|---|
@@ -41,8 +43,12 @@ Levantan la API real (`WebApplicationFactory<Program>`) y la consultan por HTTP 
 | `DobleFactorTests` | 10 | Enrolamiento TOTP, verificación, aislamiento del token de desafío, rechazo de códigos reutilizados, bloqueo tras 5 intentos fallidos y reinicio del 2FA por administrador |
 | `OperacionesBasculaTests` | 26 | Búsqueda por patente (pendientes vs. cerradas), lecturas de báscula, pesadas automáticas y manuales (motivo y concurrencia), validaciones de peso/tolerancia y cierre de orden |
 | `PlanificacionTests` | 17 | Altas de descarga, capacidad de tanque, unicidad de número de remito, cancelación (motivo, largo máximo y liberación de volumen), replanificación, modificación y baja |
-| `MaestrosTests` | 22 | Consultas de maestros por usuario logueado y alta/modificación/baja de tanques y usuarios (validaciones de código, volumen y contraseña) |
+| `MaestrosTests` | 25 | Consultas de maestros por usuario logueado y alta/modificación/baja de tanques y usuarios (validaciones de código, volumen y contraseña) y bloqueo de código, capacidad y baja de un tanque con órdenes asociadas, sin bloquear la corrección de su descripción; el tanque de demostración sin órdenes se edita por completo |
+| `MaestrosCrudTests` | 18 | Vehículos, conductores y productos: alta, modificación y baja con sus validaciones (patente repetida, pesos y volumen, razón social, tipo de documento, densidad, tolerancia y bloqueo cuando tienen órdenes asociadas) |
 | `ReportesTests` | 11 | Movimientos por período (validación de fechas, períodos sin movimientos y filtro por tipo de orden), panel de control (KPIs) y exigencia de sesión |
+| `IntegracionModulosTests` | 39 | Bajas lógicas, bloqueos por uso en órdenes/pesadas y validaciones de puestos, básculas (IP, certificado vencido, unicidad, renovación de certificado con pesadas previas) y razones sociales (órdenes y vehículos activos); reportes CU080 a CU083 y KPIs (formato JSON, sesión, períodos sin datos, filtros); alta de órdenes de entrega y validación de la cantidad |
+| `SeguridadAccesoTests` | 14 | Acceso y permisos por rol sobre los endpoints de la API |
+| `PlanificacionOrdenesTests` | 30 | Altas de descarga con puesto, tanque y datos inexistentes; reserva proporcional y recálculo al modificar; replanificación y cancelación de órdenes cerradas, anuladas y en ejecución; listado de pendientes de pesaje |
 
 ## 5. Casos de prueba funcionales y de seguridad
 
@@ -111,5 +117,6 @@ Resultado de la última ejecución (ver el registro de la sección 6).
 | Versión probada (commit) | Responsable | Pruebas automáticas | Casos manuales aprobados | Observaciones |
 |---|---|---|---|---|
 | `#28` | `Miguel Rodríguez` | 34 de 34 correctas | 34 de 34 aprobados | |
-| `#29` | `Miguel Rodríguez` | 145 de 145 correctas (34 unitarias + 111 de integración) | 34 de 34 aprobados | Se incorporó `Backend.IntegrationTests` y se agregó la validación de remito duplicado en `OrdenesTransporteController` |
-| local | `Miguel Rodríguez` | 165 de 165 correctas (54 unitarias + 111 de integración) | 34 de 34 aprobados | Se incorporó la cámara OCR por imágenes (`ImagenDeviceConnector`, `GeneradorPatente`, `PatentesTests`) |
+| `#29` | `Miguel Rodríguez` | 145 de 145 correctas (34 unitarias + 111 de integración) | 33 de 33 aprobados | Se incorporó `Backend.IntegrationTests` y se agregó la validación de remito duplicado en `OrdenesTransporteController` |
+| local | `Miguel Rodríguez` | 165 de 165 correctas (54 unitarias + 111 de integración) | 33 de 33 aprobados | Se incorporó la cámara OCR por imágenes (`ImagenDeviceConnector`, `GeneradorPatente`, `PatentesTests`) |
+| local | `Miguel Rodríguez` | 269 de 269 correctas (54 unitarias + 215 de integración) | 33 de 33 aprobados | Se incorporaron las pruebas de integridad de maestros y de módulos (`MaestrosCrudTests`, `IntegracionModulosTests`, `PlanificacionOrdenesTests`, `SeguridadAccesoTests`) |

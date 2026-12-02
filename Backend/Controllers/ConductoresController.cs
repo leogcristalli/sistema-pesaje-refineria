@@ -36,6 +36,12 @@ namespace Backend.Controllers
             if (!await TipoDocumentoValidoAsync(conductor.Id_TipoDocumento))
                 return BadRequest(TipoDocumentoInvalido);
 
+            conductor.Id_Conductor = 0;
+            conductor.Apellido = conductor.Apellido.Trim();
+            conductor.Nombre = conductor.Nombre.Trim();
+            conductor.NroDocumento = conductor.NroDocumento.Trim();
+            conductor.Activo = true;
+
             _context.Conductores.Add(conductor);
             await _context.SaveChangesAsync();
             return CreatedAtAction("GetConductor", new { id = conductor.Id_Conductor }, conductor);
@@ -44,7 +50,7 @@ namespace Backend.Controllers
         public async Task<ActionResult<Conductor>> GetConductor(int id)
         {
             var item = await _context.Conductores.FindAsync(id);
-            if (item == null) return NotFound();
+            if (item == null || !item.Activo) return NotFound();
             return item;
         }
 
@@ -53,44 +59,44 @@ namespace Backend.Controllers
         {
             if (id != conductor.Id_Conductor)
             {
-                return BadRequest();
+                return BadRequest("El identificador del conductor no coincide.");
             }
+
+            var existente = await _context.Conductores.FirstOrDefaultAsync(c => c.Id_Conductor == id && c.Activo);
+            if (existente == null)
+            {
+                return NotFound();
+            }
+
+            // Un conductor asignado a órdenes de transporte no puede modificarse: se alteraría el historial y los tickets.
+            if (await _context.OrdenTransportes.AnyAsync(ot => ot.Id_Conductor == id))
+                return BadRequest($"No se puede modificar el conductor \"{existente.Apellido}, {existente.Nombre}\": tiene órdenes de transporte asociadas.");
 
             if (!await TipoDocumentoValidoAsync(conductor.Id_TipoDocumento))
                 return BadRequest(TipoDocumentoInvalido);
 
-            _context.Entry(conductor).State = EntityState.Modified;
+            existente.Apellido = conductor.Apellido.Trim();
+            existente.Nombre = conductor.Nombre.Trim();
+            existente.Id_TipoDocumento = conductor.Id_TipoDocumento;
+            existente.NroDocumento = conductor.NroDocumento.Trim();
 
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!_context.Conductores.Any(e => e.Id_Conductor == id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
-
+            await _context.SaveChangesAsync();
             return NoContent();
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteConductor(int id)
         {
-            var conductor = await _context.Conductores.FindAsync(id);
+            var conductor = await _context.Conductores.FirstOrDefaultAsync(c => c.Id_Conductor == id && c.Activo);
             if (conductor == null)
             {
                 return NotFound();
             }
 
+            if (await _context.OrdenTransportes.AnyAsync(ot => ot.Id_Conductor == id))
+                return BadRequest($"No se puede eliminar el conductor \"{conductor.Apellido}, {conductor.Nombre}\": tiene órdenes de transporte asociadas.");
+
             conductor.Activo = false;
-            _context.Entry(conductor).State = EntityState.Modified;
             await _context.SaveChangesAsync();
 
             return NoContent();

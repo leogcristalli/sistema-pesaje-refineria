@@ -62,6 +62,8 @@ sqllocaldb start MSSQLLocalDB
 
 El script `seed_demo.sql` **no se ejecuta al publicar**; se corre manualmente. Carga vehículos, conductores, empresas, productos, básculas, tanques, puestos, dispositivos, órdenes de transporte con pesadas recientes y dos usuarios de prueba. Todos los datos son ficticios.
 
+**Maestros de demostración sin órdenes:** casi todos los maestros del seed (vehículos, conductores, tanques, etc.) tienen órdenes o pesadas, y por eso la aplicación no permite modificarlos ni darlos de baja (es intencional: protege el historial). Para mostrar la edición y la baja se cargan además registros "de Demostración" que no se usan en ninguna orden: `TK-DEMO` (tanque), `DM123AA` (vehículo), el conductor Demostración, Carlos (DNI 10000001), el producto, la razón social, el puesto y la báscula `BC80-DEMO01`, todos con "Demostración" o "Demo" en el nombre.
+
 Desde la raíz del repositorio, con SQL Server Express:
 
 ```
@@ -173,7 +175,7 @@ El frontend se comunica con la API en `http://localhost:5033/api` (definido en `
 - **Auditoría:** cada conexión a la base registra al usuario de la aplicación (`dbo.pr_context_save`), de modo que `Audit_Insert_User` y `Audit_Update_User` guardan su ID de red. Los scripts ejecutados con `sqlcmd` quedan a nombre del usuario de Windows.
 - **Asignación inicial:** según la tabla de actores de la especificación. Administrador de Sistema → Puntos de Menú, Roles, Usuarios, Básculas y Dispositivos; Administrador de Negocio → Conductores, Vehículos, Productos, Razones Sociales, Puestos y Tanques; Administrador de Recepción → Autorizaciones de Descarga; Planificador de Descarga y Planificador de Carga → Órdenes de Transporte; Administrador de Despacho → Órdenes de Entrega; Conductor Transporte → Gestión de Pesadas; Gerente de Puesto de Básculas → Reportes.
 - **Script frente a pantalla:** la publicación de la base solo **inserta lo que falta** (puntos de menú, los 8 roles base y la asignación inicial). Los nombres, las bajas, los roles nuevos y las asignaciones se administran desde las pantallas Puntos de Menú, Roles y Permisos y Usuarios, y una nueva publicación no los sobrescribe.
-- **Protecciones:** el rol Administrador de Sistema no se puede eliminar ni perder los puntos Roles y Permisos y Usuarios; esos dos puntos no se pueden dar de baja; no se puede quitar ese rol al último usuario que lo tiene, y ningún usuario puede darse de baja a sí mismo.
+- **Protecciones:** el rol Administrador de Sistema no se puede eliminar ni perder los puntos Roles y Permisos y Usuarios; esos dos puntos no se pueden dar de baja; no se puede quitar ese rol al último usuario que lo tiene, y ningún usuario puede darse de baja a sí mismo. Asimismo, los maestros utilizados en órdenes o pesadas (vehículos, conductores, productos, razones sociales, tanques, puestos y básculas) están protegidos contra modificaciones o bajas que alteren su trazabilidad histórica.
 
 ## Pruebas automáticas
 
@@ -183,7 +185,7 @@ El proyecto `Backend.Tests` (xUnit, 54 pruebas unitarias) prueba el doble factor
 dotnet test Backend.Tests
 ```
 
-El proyecto `Backend.IntegrationTests` (xUnit + `WebApplicationFactory<Program>`, 111 pruebas) levanta la API real y la consulta por HTTP contra la base de demostración (seguridad, doble factor de punta a punta, báscula, planificación, maestros y reportes). **Atención:** ejecuta `reset_demo.sql` antes de cada clase, por lo que debe apuntar únicamente a la base de demostración:
+El proyecto `Backend.IntegrationTests` (xUnit + `WebApplicationFactory<Program>`, 215 pruebas) levanta la API real y la consulta por HTTP contra la base de demostración (seguridad, doble factor de punta a punta, báscula, planificación, maestros y reportes). **Atención:** ejecuta `reset_demo.sql` antes de cada clase, por lo que debe apuntar únicamente a la base de demostración:
 
 ```powershell
 $env:CILP_TEST_CONNECTION = "Server=(localdb)\MSSQLLocalDB;Database=master;Trusted_Connection=True;TrustServerCertificate=True"

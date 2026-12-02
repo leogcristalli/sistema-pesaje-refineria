@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Save } from 'lucide-react';
+import { X, Save, Info } from 'lucide-react';
 import agent, { getErrorMessage } from '../../api/agent';
 import MensajeError from '../../common/MensajeError';
 
@@ -65,6 +65,8 @@ const TanqueForm = ({ isOpen, onClose, onSuccess, initialValues, readOnly = fals
 
     if (!isOpen) return null;
 
+    // Un tanque con órdenes asociadas conserva código y capacidad: solo se corrige la descripción.
+    const soloDescripcion = !readOnly && Boolean(initialValues?.tieneOrdenes);
     const titulo = readOnly ? 'Detalle de Tanque' : (initialValues ? 'Editar Tanque' : 'Nuevo Tanque');
     const inputClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border disabled:bg-gray-50 disabled:text-gray-600';
 
@@ -79,6 +81,16 @@ const TanqueForm = ({ isOpen, onClose, onSuccess, initialValues, readOnly = fals
                 </div>
 
                 <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                    {soloDescripcion && (
+                        <div className="flex items-start gap-2 text-sm text-blue-800 bg-blue-50 border border-blue-100 rounded-xl p-3">
+                            <Info size={16} className="shrink-0 mt-0.5" />
+                            <span>
+                                Este tanque tiene órdenes asociadas: el código y el volumen máximo no se pueden modificar.
+                                Puede corregir la descripción.
+                            </span>
+                        </div>
+                    )}
+
                     <div className="grid grid-cols-1 gap-4">
                         {readOnly && (
                             <div>
@@ -94,7 +106,7 @@ const TanqueForm = ({ isOpen, onClose, onSuccess, initialValues, readOnly = fals
                                 name="codigo"
                                 value={formData.codigo}
                                 onChange={handleChange}
-                                disabled={readOnly}
+                                disabled={readOnly || soloDescripcion}
                                 className={inputClass}
                                 required
                                 maxLength={20}
@@ -125,7 +137,7 @@ const TanqueForm = ({ isOpen, onClose, onSuccess, initialValues, readOnly = fals
                                 name="volumenMaximo"
                                 value={formData.volumenMaximo}
                                 onChange={handleChange}
-                                disabled={readOnly}
+                                disabled={readOnly || soloDescripcion}
                                 className={inputClass}
                                 required
                                 min="0.01"

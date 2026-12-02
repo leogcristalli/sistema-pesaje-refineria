@@ -190,9 +190,22 @@ INSERT INTO dbo.t_Conductor (Apellido_Conductor, Nombre_Conductor, Id_TipoDocume
 SELECT N'Demostración', N'Carlos', @DNI, '10000001'
 WHERE NOT EXISTS (SELECT 1 FROM dbo.t_Conductor c WHERE c.Id_TipoDocumento = @DNI AND c.NroDocumento_Conductor = '10000001');
 
-INSERT INTO dbo.t_Tanque (Codigo_Tanque, Descripcion_Tanque, VolumenMaximo_Tanque, VolumenOcupado_Tanque)
-SELECT 'TK-DEMO', N'Tanque de Demostración', 100000.00, 0.00
-WHERE NOT EXISTS (SELECT 1 FROM dbo.t_Tanque t WHERE t.Codigo_Tanque = 'TK-DEMO');
+IF EXISTS (SELECT 1 FROM dbo.t_Tanque WHERE Codigo_Tanque = 'TK-DEMO')
+BEGIN
+    UPDATE dbo.t_Tanque
+    SET Descripcion_Tanque = N'Tanque de Demostración',
+        VolumenMaximo_Tanque = 100000.00,
+        VolumenOcupado_Tanque = 0.00,
+        Activo_Tanque = 1
+    WHERE Codigo_Tanque = 'TK-DEMO';
+END
+ELSE
+BEGIN
+    INSERT INTO dbo.t_Tanque
+        (Codigo_Tanque, Descripcion_Tanque, VolumenMaximo_Tanque, VolumenOcupado_Tanque, Activo_Tanque)
+    VALUES
+        ('TK-DEMO', N'Tanque de Demostración', 100000.00, 0.00, 1);
+END;
 
 INSERT INTO dbo.t_PuestoExpedicionRecepcion (Descripcion_PuestoExpedicionRecepcion)
 SELECT N'Puesto de Demostración'

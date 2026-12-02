@@ -185,7 +185,7 @@ El proyecto `Backend.Tests` (xUnit, 34 pruebas unitarias) prueba el doble factor
 dotnet test Backend.Tests
 ```
 
-El proyecto `Backend.IntegrationTests` (xUnit + `WebApplicationFactory<Program>`, 218 pruebas) levanta la API real y la consulta por HTTP contra la base de demostración (seguridad, doble factor de punta a punta, báscula, planificación, maestros y reportes). **Atención:** ejecuta `reset_demo.sql` antes de cada prueba, por lo que debe apuntar únicamente a la base de demostración:
+El proyecto `Backend.IntegrationTests` (xUnit + `WebApplicationFactory<Program>`, 215 pruebas) levanta la API real y la consulta por HTTP contra la base de demostración (seguridad, doble factor de punta a punta, báscula, planificación, maestros y reportes). **Atención:** ejecuta `reset_demo.sql` antes de cada prueba, por lo que debe apuntar únicamente a la base de demostración:
 
 ```powershell
 $env:CILP_TEST_CONNECTION = "Server=(localdb)\MSSQLLocalDB;Database=master;Trusted_Connection=True;TrustServerCertificate=True"

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text;
 using Backend.Models;
 using SixLabors.ImageSharp;
@@ -22,6 +23,17 @@ namespace Backend.Hardware
         private readonly object _candado = new();
         private TesseractEngine? _motor;
 
+        // Resultado del OCR por captura (archivo + tamaño + fecha): cada imagen se lee una sola vez
+        // mientras no cambie, así recorrer todas las capturas solo cuesta la primera vez.
+        private readonly ConcurrentDictionary<string, (string? Patente, decimal Confianza)> _cacheLecturas = new();
+                // Última captura elegida a mano en la lista (queda en memoria): "Última captura" vuelve a ella.
+        private volatile string? _ultimaSeleccion;
+
+        public void RecordarSeleccion(string? nombreArchivo)
+        {
+            if (!string.IsNullOrWhiteSpace(nombreArchivo))
+                _ultimaSeleccion = Path.GetFileName(nombreArchivo.Trim());
+        }
         public ImagenDeviceConnector(SimulatedDeviceConnector bascula, string carpeta, string tessdata, ILogger<ImagenDeviceConnector> log)
         {
             _bascula = bascula;
@@ -70,21 +82,113 @@ namespace Backend.Hardware
                     ?? throw new InvalidOperationException($"La cámara no tiene capturas: no hay imágenes en \"{_carpeta}\".");
             }
 
-            var (patente, confianza) = Leer(archivo);
-            if (patente == null)
+            var (patente, confianza) = LeerConCache(archivo);
+            if (string.IsNullOrWhiteSpace(patente))
                 throw new InvalidOperationException($"No se pudo leer una patente en la captura \"{Path.GetFileName(archivo)}\".");
 
             _log.LogInformation("OCR de {Archivo}: {Patente} ({Confianza} %)", Path.GetFileName(archivo), patente, confianza);
-            return Task.FromResult(new DeteccionPatente(patente, confianza, File.GetLastWriteTime(archivo),
+            return Task.FromResult(new DeteccionPatente(patente, confianza, FechaCaptura(archivo).ToLocalTime(),
                 $"OCR - {dispositivo.Descripcion} ({Path.GetFileName(archivo)})"));
         }
+
+        // Al copiar un archivo en Windows se conserva su fecha de modificación original, y la copia
+        // parecería vieja: por eso se toma la mayor entre la fecha de creación y la de modificación.
+        private static DateTime FechaCaptura(string archivo) =>
+            new[] { File.GetCreationTimeUtc(archivo), File.GetLastWriteTimeUtc(archivo) }.Max();
 
         private string? UltimaImagen() =>
             !Directory.Exists(_carpeta) ? null
             : Directory.EnumerateFiles(_carpeta)
                 .Where(f => Extensiones.Contains(Path.GetExtension(f).ToLowerInvariant()))
-                .OrderByDescending(File.GetLastWriteTimeUtc)
+                .OrderByDescending(FechaCaptura)
                 .FirstOrDefault();
+
+        // Lee una captura con caché: el OCR de una misma imagen no se repite mientras el archivo no cambie.
+        private (string? Patente, decimal Confianza) LeerConCache(string archivo)
+        {
+            var info = new FileInfo(archivo);
+            var clave = $"{Path.GetFullPath(archivo)}|{info.Length}|{info.CreationTimeUtc.Ticks}|{info.LastWriteTimeUtc.Ticks}";
+            return _cacheLecturas.GetOrAdd(clave, _ => Leer(archivo));
+        }
+
+        // "Última captura": la más reciente que corresponde a un camión con una orden pendiente de pesaje.
+        // Recorre TODAS las capturas de la más nueva a la más vieja (hasta maxCapturas) y se queda con la
+        // primera cuya patente se parece a la de alguna orden pendiente. Así, las imágenes de vehículos sin
+        // órdenes (por ejemplo, de prueba) no tapan al camión que realmente está esperando, sin importar
+        // cuántas haya. Gracias al caché, solo la primera vez se lee cada imagen.
+        public Task<DeteccionPatente> DetectarUltimaConOrdenPendienteAsync(
+            DispositivoDetector dispositivo, IReadOnlyCollection<string> patentesPendientes, int maxCapturas = 500)
+        {
+            if (patentesPendientes == null || patentesPendientes.Count == 0)
+                throw new InvalidOperationException("No hay camiones con órdenes pendientes de pesaje.");
+
+            if (maxCapturas <= 0)
+                throw new ArgumentOutOfRangeException(nameof(maxCapturas),
+                    "La cantidad máxima de capturas debe ser mayor que cero.");
+                        // Si el usuario eligió antes una captura en la lista, "Última captura" vuelve a ella
+            // mientras su camión siga con una orden pendiente.
+            var seleccion = _ultimaSeleccion;
+            if (!string.IsNullOrWhiteSpace(seleccion))
+            {
+                var archivoSel = Path.Combine(_carpeta, seleccion);
+                if (File.Exists(archivoSel))
+                {
+                    var (patenteSel, confianzaSel) = LeerConCache(archivoSel);
+                    if (!string.IsNullOrWhiteSpace(patenteSel))
+                    {
+                        var pendienteSel = Patentes.MasParecida(patenteSel, patentesPendientes, 1, out var distanciaSel);
+                        if (pendienteSel != null)
+                        {
+                            var deteccionSel = new DeteccionPatente(patenteSel,
+                                Math.Max(0m, confianzaSel - distanciaSel * 10m),
+                                FechaCaptura(archivoSel).ToLocalTime(),
+                                $"OCR - {dispositivo.Descripcion} ({Path.GetFileName(archivoSel)})");
+
+                            _log.LogInformation("Última captura seleccionada: {Archivo} -> {Patente}",
+                                Path.GetFileName(archivoSel), patenteSel);
+                            return Task.FromResult(deteccionSel);
+                        }
+                    }
+                }
+
+                // Su camión ya no tiene orden pendiente (o el archivo no está): se vuelve al criterio habitual.
+                _ultimaSeleccion = null;
+            }
+            var capturas = !Directory.Exists(_carpeta)
+                ? new List<string>()
+                : Directory.EnumerateFiles(_carpeta)
+                    .Where(f => Extensiones.Contains(Path.GetExtension(f).ToLowerInvariant()))
+                    .OrderByDescending(FechaCaptura)
+                    .Take(maxCapturas)
+                    .ToList();
+
+            if (capturas.Count == 0)
+                throw new InvalidOperationException($"La cámara no tiene capturas: no hay imágenes en \"{_carpeta}\".");
+
+            foreach (var archivo in capturas)
+            {
+                var (patente, confianza) = LeerConCache(archivo);
+                if (string.IsNullOrWhiteSpace(patente))
+                    continue;
+
+                var patentePendiente = Patentes.MasParecida(patente, patentesPendientes, 1, out var distancia);
+                if (patentePendiente == null)
+                    continue;
+
+                var confianzaFinal = Math.Max(0m, confianza - distancia * 10m);
+                var deteccion = new DeteccionPatente(patente, confianzaFinal,
+                    FechaCaptura(archivo).ToLocalTime(),
+                    $"OCR - {dispositivo.Descripcion} ({Path.GetFileName(archivo)})");
+
+                _log.LogInformation("Última captura con orden pendiente: {Archivo} -> {Patente} ({Confianza} %)",
+                    Path.GetFileName(archivo), deteccion.Patente, deteccion.Confianza);
+
+                return Task.FromResult(deteccion);
+            }
+
+            throw new InvalidOperationException(
+                "No se encontró ninguna captura cuya patente corresponda a un vehículo con órdenes pendientes de pesaje.");
+        }
 
         private (string? Patente, decimal Confianza) Leer(string archivo)
         {

@@ -105,6 +105,8 @@ namespace Backend.Controllers
 
         // POST: api/Hardware/dispositivos/1/detectar?archivo=01_AE123BC.jpg
         // La cámara "ve" un camión con una orden pendiente de pesaje.
+        // Sin "archivo" (opción "Última captura"), con el conector Imagen se toma la captura más reciente
+        // que corresponde a un camión con orden pendiente.
         [HttpPost("dispositivos/{idDispositivo}/detectar")]
         public async Task<ActionResult<object>> DetectarPatente(int idDispositivo, [FromQuery] string? archivo = null)
         {
@@ -131,9 +133,21 @@ namespace Backend.Controllers
             DeteccionPatente deteccion;
             try
             {
-                deteccion = _conector is ImagenDeviceConnector img && !string.IsNullOrWhiteSpace(archivo)
-                    ? await img.DetectarPatenteAsync(dispositivo, patente, archivo)
-                    : await _conector.DetectarPatenteAsync(dispositivo, patente);
+                if (_conector is ImagenDeviceConnector img && string.IsNullOrWhiteSpace(archivo))
+                {
+                    // "Última captura": la más reciente que corresponde a un camión con orden pendiente.
+                    var patentesPendientes = pendientes.Select(p => p.OrdenTransporte!.Vehiculo!.PatenteChasis).ToList();
+                    deteccion = await img.DetectarUltimaConOrdenPendienteAsync(dispositivo, patentesPendientes);
+                }
+                else if (_conector is ImagenDeviceConnector imgArchivo)
+                {
+                    // Captura elegida a mano en la lista.
+                    deteccion = await imgArchivo.DetectarPatenteAsync(dispositivo, patente, archivo);
+                }
+                else
+                {
+                    deteccion = await _conector.DetectarPatenteAsync(dispositivo, patente);
+                }
             }
             catch (InvalidOperationException ex)
             {
@@ -152,6 +166,9 @@ namespace Backend.Controllers
                 elegido = pendientes.First(p => string.Equals(p.OrdenTransporte!.Vehiculo!.PatenteChasis, leida, StringComparison.OrdinalIgnoreCase));
                 deteccion = deteccion with { Patente = leida, Confianza = Math.Max(0m, deteccion.Confianza - distancia * 10m) };
             }
+                            // Se recuerda la captura elegida a mano: "Última captura" vuelve a ella.
+                if (_conector is ImagenDeviceConnector imgSeleccion && !string.IsNullOrWhiteSpace(archivo))
+                    imgSeleccion.RecordarSeleccion(archivo);
             return Ok(new
             {
                 patente = deteccion.Patente,

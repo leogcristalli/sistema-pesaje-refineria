@@ -38,7 +38,7 @@ El sistema se compone de 78 Casos de Uso (CU01 a CU24 y CU030 a CU083) organizad
 
 * **Flujo Básico:**
     1. El vehículo arriba a la báscula.
-    2. El sistema identifica la **Orden de Transporte** mediante OCR (Patente) o escaneo de código de barras.
+    2. El sistema identifica la **Orden de Transporte** mediante OCR (Patente).
     3. El sistema valida que la Orden esté abierta y tenga pesajes pendientes.
     4. Se obtiene la lectura en tiempo real de la báscula digital a través del **Device Connector**.
     5. **Regla de Tolerancia:** El peso capturado debe estar dentro del margen configurado para el producto/entrega.
@@ -51,12 +51,12 @@ El sistema se compone de 78 Casos de Uso (CU01 a CU24 y CU030 a CU083) organizad
 * **CU21-RN02:** La Patente Chasis debe ser única en el sistema.
 * **CU21-RN03:** Los valores de peso y volumen deben ser mayores a cero.
 
-### CU052 - Crear Báscula (Configuración de Hardware)
+### CU52 - Crear Báscula (Configuración de Hardware)
 **Reglas de Negocio (RN):**
-* **CU052-RN05:** La fecha de "Vencimiento Certificado" (INTI) debe ser posterior a la fecha actual.
-* **CU052-RN06:** La dirección IP es obligatoria, debe tener formato IPv4 y ser única.
+* **CU52-RN05:** La fecha de "Vencimiento Certificado" (INTI) debe ser posterior a la fecha actual.
+* **CU52-RN06:** La dirección IP es obligatoria, debe tener formato IPv4 y ser única.
 
-### CU061 - Crear Autorización de Descarga
+### CU61 - Crear Autorización de Descarga
 **Lógica de Flujo:**
 * Se deben definir: Centro de Recepción, Material, Cantidad y Tanque de destino.
 * **Validación de Capacidad:** El sistema debe verificar que la cantidad planificada no supere la capacidad máxima disponible del tanque seleccionado.
@@ -86,7 +86,7 @@ Pila tecnológica definida para el proyecto:
 ---
 
 ## 4. Reportes y Métricas (Módulo Reportes)
-* **CU080:** Reporte de movimientos por período (órdenes ejecutadas, filtrado por fecha de fin de ejecución y tipo de movimiento).
-* **CU081:** Reporte de movimientos por producto.
-* **CU082:** Cálculo de duración promedio de la Orden de Transporte (desde el primer pesaje hasta el cierre).
-* **CU083:** Frecuencia de ocupación por báscula para optimización de flujo.
+* **CU80:** Reporte de movimientos por período (órdenes ejecutadas, filtrado por fecha de fin de ejecución y tipo de movimiento).
+* **CU81:** Reporte de movimientos por producto.
+* **CU82:** Cálculo de duración promedio de la Orden de Transporte (desde el primer pesaje hasta el cierre).
+* **CU83:** Frecuencia de ocupación por báscula para optimización de flujo.

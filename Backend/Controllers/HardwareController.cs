@@ -98,29 +98,77 @@ namespace Backend.Controllers
             return Ok(new { pesoKg = lectura.PesoKg, estable = lectura.Estable, fecha = lectura.Fecha, origen = lectura.Origen, modo = _conector.Modo });
         }
 
-        // POST: api/Hardware/dispositivos/1/detectar
+        // GET: api/Hardware/imagenes  (capturas disponibles en la carpeta del conector Imagen)
+        [HttpGet("imagenes")]
+        public ActionResult<IEnumerable<string>> GetImagenes() =>
+            _conector is ImagenDeviceConnector img ? Ok(img.ListarImagenes()) : Ok(Array.Empty<string>());
+
+        // POST: api/Hardware/dispositivos/1/detectar?archivo=01_AE123BC.jpg
         // La cámara "ve" un camión con una orden pendiente de pesaje.
+        // Sin "archivo" (opción "Última captura"), con el conector Imagen se toma la captura más reciente
+        // que corresponde a un camión con orden pendiente.
         [HttpPost("dispositivos/{idDispositivo}/detectar")]
-        public async Task<ActionResult<object>> DetectarPatente(int idDispositivo)
+        public async Task<ActionResult<object>> DetectarPatente(int idDispositivo, [FromQuery] string? archivo = null)
         {
             var dispositivo = await _context.DispositivosDetectores.AsNoTracking()
                 .FirstOrDefaultAsync(d => d.Id_DispositivoDetector == idDispositivo && d.Activo);
             if (dispositivo == null) return NotFound("El dispositivo no existe o está dado de baja.");
 
-            var pendientes = await _context.PendientesDePesaje().AsNoTracking()
+            var consulta = _context.PendientesDePesaje().AsNoTracking()
                 .Include(p => p.OrdenTransporte).ThenInclude(ot => ot!.Vehiculo)
-                .OrderBy(p => p.OrdenTransporte!.FechaPlanificacion)
-                .Take(3)
-                .ToListAsync();
+                .OrderBy(p => p.OrdenTransporte!.FechaPlanificacion);
+
+            // El simulador elige uno de los primeros pendientes; un conector real necesita todos para
+            // poder buscar entre ellos la patente que leyó la cámara.
+            var simulado = _conector.Modo == "Simulado";
+            var pendientes = simulado ? await consulta.Take(3).ToListAsync() : await consulta.ToListAsync();
 
             if (pendientes.Count == 0)
                 return NotFound("No hay camiones con órdenes pendientes de pesaje.");
 
-            // Entre los primeros pendientes, la cámara detecta uno cualquiera.
+            // Entre los primeros pendientes, la cámara detecta uno cualquiera (pista solo para el simulador).
             var elegido = pendientes[Random.Shared.Next(pendientes.Count)];
             var patente = elegido.OrdenTransporte!.Vehiculo!.PatenteChasis;
 
-            var deteccion = await _conector.DetectarPatenteAsync(dispositivo, patente);
+            DeteccionPatente deteccion;
+            try
+            {
+                if (_conector is ImagenDeviceConnector img && string.IsNullOrWhiteSpace(archivo))
+                {
+                    // "Última captura": la más reciente que corresponde a un camión con orden pendiente.
+                    var patentesPendientes = pendientes.Select(p => p.OrdenTransporte!.Vehiculo!.PatenteChasis).ToList();
+                    deteccion = await img.DetectarUltimaConOrdenPendienteAsync(dispositivo, patentesPendientes);
+                }
+                else if (_conector is ImagenDeviceConnector imgArchivo)
+                {
+                    // Captura elegida a mano en la lista.
+                    deteccion = await imgArchivo.DetectarPatenteAsync(dispositivo, patente, archivo);
+                }
+                else
+                {
+                    deteccion = await _conector.DetectarPatenteAsync(dispositivo, patente);
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);   // sin capturas, o no se pudo leer la imagen
+            }
+
+            if (!simulado)
+            {
+                // Lo que leyó el OCR puede tener un carácter dudoso: se busca, entre las órdenes
+                // pendientes, el camión cuya patente más se parece (hasta 1 carácter de diferencia).
+                var leida = Patentes.MasParecida(deteccion.Patente,
+                    pendientes.Select(p => p.OrdenTransporte!.Vehiculo!.PatenteChasis), 1, out var distancia);
+                if (leida == null)
+                    return NotFound($"Se leyó la patente {deteccion.Patente}, que no tiene órdenes pendientes de pesaje.");
+
+                elegido = pendientes.First(p => string.Equals(p.OrdenTransporte!.Vehiculo!.PatenteChasis, leida, StringComparison.OrdinalIgnoreCase));
+                deteccion = deteccion with { Patente = leida, Confianza = Math.Max(0m, deteccion.Confianza - distancia * 10m) };
+            }
+                            // Se recuerda la captura elegida a mano: "Última captura" vuelve a ella.
+                if (_conector is ImagenDeviceConnector imgSeleccion && !string.IsNullOrWhiteSpace(archivo))
+                    imgSeleccion.RecordarSeleccion(archivo);
             return Ok(new
             {
                 patente = deteccion.Patente,

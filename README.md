@@ -39,7 +39,8 @@ flowchart LR
     end
 
     subgraph Hardware
-        SIM["SimulatedDeviceConnector<br/>básculas y cámaras OCR"]
+        SIM["SimulatedDeviceConnector<br/>básculas y cámara simulada"]
+        IMG["ImagenDeviceConnector<br/>OCR de patentes (Tesseract)"]
     end
 
     subgraph SQL["SQL Server · BalanzaCILP"]
@@ -55,6 +56,7 @@ flowchart LR
     CTRL --> EF
     CTRL --> DEV
     DEV -.-> SIM
+    DEV -.-> IMG
     EF -- "al abrir la conexión" --> CTX
     EF --> TAB
     TAB --> TRG
@@ -67,7 +69,7 @@ flowchart LR
 - **Esquema versionado con SSDT, sin migrations.** La base de datos se define en un proyecto de SQL Server incluido en el repositorio, que es la fuente de verdad del esquema. El backend solo mapea las tablas con Entity Framework Core: no usa migrations ni `EnsureCreated`. La publicación compara el `.dacpac` con la base y aplica las diferencias.
 - **RBAC por punto de menú con JWT.** Cada pantalla es un punto de menú, cada rol tiene puntos asignados y un usuario puede tener varios roles. El token incluye los puntos del usuario; la API los exige con el atributo `[Permiso]` (403 si faltan) y el frontend solo oculta lo que el usuario no puede usar.
 - **Auditoría por usuario vía `CONTEXT_INFO` y triggers.** Un interceptor de EF Core ejecuta `dbo.pr_context_save` con el ID de red del token en cada apertura de conexión. Los valores por defecto y los triggers leen ese contexto con `dbo.fn_GetCurrentUser()`, de modo que cada registro queda a nombre de la persona y no de la cuenta técnica del servidor.
-- **Device Connector detrás de `IDeviceConnector`.** La lectura de básculas y la detección de patentes se abstraen en una interfaz. La versión incluida es un simulador; integrar equipos reales consiste en implementar la misma interfaz y cambiar `Hardware:Modo` en la configuración.
+- **Device Connector detrás de `IDeviceConnector`.** La lectura de básculas y la detección de patentes se abstraen en una interfaz. Incluye `SimulatedDeviceConnector` (básculas y cámara simuladas) e `ImagenDeviceConnector` (`Hardware:Modo = "Imagen"`), que lee capturas de `Backend/camaras/` con Tesseract, tolera errores de OCR contra las órdenes pendientes y genera automáticamente imágenes para vehículos sin captura.
 - **Validación de pesadas automáticas contra la lectura de la báscula.** Una pesada se registra como automática solo si el peso coincide exactamente con la última lectura de esa báscula para esa orden, y la lectura se consume al usarse. Cualquier valor tipeado o editado se registra como ingreso manual con motivo obligatorio.
 - **Scripts de demo idempotentes.** Los datos de sistema se cargan con `MERGE` en cada publicación, los datos iniciales solo insertan lo que falta y los scripts de demostración pueden ejecutarse repetidamente sin duplicar datos; `reset_demo.sql` devuelve la demo a su estado inicial.
 
@@ -107,7 +109,7 @@ Usuarios de demostración (contraseña `Demo1234!`):
 │   ├── Auth/           Atributo [Permiso] y catálogo de puntos de menú
 │   ├── Controllers/    Endpoints por recurso
 │   ├── Data/           AppDbContext y consultas de pesaje
-│   ├── Hardware/       IDeviceConnector y simulador
+│   ├── Hardware/       IDeviceConnector, simulador y conector OCR por imágenes
 │   ├── Infrastructure/ Interceptor de auditoría y manejo de errores de FK
 │   └── Models/         Entidades mapeadas a las tablas t_*
 ├── Backend.Tests/            Pruebas unitarias del doble factor (xUnit)

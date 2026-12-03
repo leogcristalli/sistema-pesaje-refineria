@@ -12,7 +12,7 @@ const Toast = ({ message, type, onDone }) => {
     useEffect(() => { const t = setTimeout(onDone, 3500); return () => clearTimeout(t); }, []);
     const colors = type === 'success' ? 'bg-emerald-600' : 'bg-blue-600';
     return (
-        <div className={`fixed bottom-6 right-6 z-[100] flex items-center gap-3 ${colors} text-white px-5 py-3.5 rounded-2xl shadow-2xl font-bold text-sm animate-in slide-in-from-bottom-4 duration-300`}>
+        <div className={`fixed bottom-6 right-6 z-100 flex items-center gap-3 ${colors} text-white px-5 py-3.5 rounded-2xl shadow-2xl font-bold text-sm animate-in slide-in-from-bottom-4 duration-300`}>
             {message}
         </div>
     );
@@ -462,15 +462,20 @@ const PesadasPage = () => {
     const [loadingTicket, setLoadingTicket] = useState(false);
     const [errorTicket, setErrorTicket] = useState('');
 
+    const [imagenesCamara, setImagenesCamara] = useState([]);
+    const [imagenSeleccionada, setImagenSeleccionada] = useState('');
+
     const load = async () => {
         setLoading(true);
         try {
-            const [pes, plans] = await Promise.all([
+            const [pes, plans, imgs] = await Promise.all([
                 agent.Pesadas.list(),
                 agent.Planificaciones.list(),
+                agent.Hardware.imagenes().catch(() => []),
             ]);
             setPesadas(pes);
             setPlanificaciones(plans);
+            setImagenesCamara(Array.isArray(imgs) ? imgs : []);
         } catch (e) {
             console.error(e);
         } finally {
@@ -538,7 +543,7 @@ const PesadasPage = () => {
             const estado = await agent.Hardware.estado();
             const camara = estado.dispositivos?.find(d => d.estado === 'ONLINE');
             if (!camara) throw new Error('Sin cámara operativa');
-            const deteccion = await agent.Hardware.detectarPatente(camara.id_DispositivoDetector);
+            const deteccion = await agent.Hardware.detectarPatente(camara.id_DispositivoDetector, imagenSeleccionada || undefined);
             setPatenteSearch(deteccion.patente);
             const ot = await agent.OrdenesTransporte.details(deteccion.id_OrdenTransporte);
             setOtFound(ot);
@@ -653,6 +658,20 @@ const PesadasPage = () => {
                         {searchingPatente ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}
                         Buscar por Patente
                     </button>
+                    {imagenesCamara.length > 0 && (
+                        <select
+                            value={imagenSeleccionada}
+                            onChange={(e) => setImagenSeleccionada(e.target.value)}
+                            disabled={searchingPatente}
+                            title="Captura de la carpeta de cámara"
+                            className="w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-sm font-medium text-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 outline-none disabled:opacity-50"
+                        >
+                            <option value="">Última captura</option>
+                            {imagenesCamara.map((img) => (
+                                <option key={img} value={img}>{img}</option>
+                            ))}
+                        </select>
+                    )}
                     <button
                         type="button"
                         onClick={handleDetectarCamara}

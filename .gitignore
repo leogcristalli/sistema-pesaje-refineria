@@ -57,3 +57,7 @@ Desktop.ini
 CLAUDE.md
 CLAUDE.local.md
 .claude/
+
+# Cámara OCR por imágenes (capturas locales y modelo de Tesseract)
+Backend/camaras/
+Backend/tessdata/

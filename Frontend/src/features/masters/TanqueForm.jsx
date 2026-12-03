@@ -65,7 +65,7 @@ const TanqueForm = ({ isOpen, onClose, onSuccess, initialValues, readOnly = fals
 
     if (!isOpen) return null;
 
-    // Un tanque con órdenes asociadas conserva código y capacidad (trazabilidad): solo se corrige la descripción.
+    // Un tanque con órdenes asociadas conserva código y capacidad: solo se corrige la descripción.
     const soloDescripcion = !readOnly && Boolean(initialValues?.tieneOrdenes);
     const titulo = readOnly ? 'Detalle de Tanque' : (initialValues ? 'Editar Tanque' : 'Nuevo Tanque');
     const inputClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border disabled:bg-gray-50 disabled:text-gray-600';
@@ -85,8 +85,8 @@ const TanqueForm = ({ isOpen, onClose, onSuccess, initialValues, readOnly = fals
                         <div className="flex items-start gap-2 text-sm text-blue-800 bg-blue-50 border border-blue-100 rounded-xl p-3">
                             <Info size={16} className="shrink-0 mt-0.5" />
                             <span>
-                                Este tanque tiene órdenes asociadas: el código y el volumen máximo no se pueden modificar
-                                para conservar la trazabilidad. Puede corregir la descripción.
+                                Este tanque tiene órdenes asociadas: el código y el volumen máximo no se pueden modificar.
+                                Puede corregir la descripción.
                             </span>
                         </div>
                     )}

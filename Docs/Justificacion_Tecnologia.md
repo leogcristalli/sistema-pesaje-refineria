@@ -9,7 +9,7 @@ Se eligió **C#** sobre el framework **ASP.NET Core** (.NET 10) por las siguient
 *   **Tipado fuerte y seguridad:** al ser un lenguaje fuertemente tipado, reduce los errores en tiempo de ejecución, algo crítico en un sistema que maneja datos sensibles de pesaje y logística.
 *   **Rendimiento:** ASP.NET Core es uno de los frameworks web más rápidos del mercado, lo que permite procesar registros de pesaje y consultas de órdenes de transporte con latencia mínima.
 *   **Ecosistema empresarial:** ofrece integración nativa con SQL Server y herramientas de depuración de primer nivel (Visual Studio).
-*   **Acceso a datos con Entity Framework Core:** el backend usa **Entity Framework Core** (proveedor SQL Server) solo para **mapear** las entidades al esquema existente. El esquema no lo crea ni lo migra el backend: se define y versiona en el proyecto de base de datos (ver sección de Base de Datos).
+*   **Acceso a datos con Entity Framework Core:** se utiliza el proveedor de SQL Server para mapear las entidades y realizar las operaciones de acceso a datos sobre el esquema existente. La estructura de la base no se crea ni se migra desde Entity Framework Core: se define y versiona en el proyecto de base de datos de SQL Server (.sqlproj), que se publica de manera independiente.
 *   **Seguridad de credenciales:** la cadena de conexión y la clave de firma de los tokens no se guardan en el repositorio: se administran con *user-secrets* de .NET (ver la sección de seguridad).
 *   **Documentación de la API:** el backend expone la especificación **OpenAPI**, lo que facilita probar y documentar los endpoints.
 
@@ -22,10 +22,11 @@ Para la interfaz de usuario se seleccionó la librería **React**, junto con her
 *   **Librerías de apoyo:** *React Router* (navegación entre pantallas y rutas protegidas por permiso), *Axios* (comunicación con la API, con el token de sesión en cada petición) y *Lucide* (iconografía). Las validaciones de los formularios usan los atributos nativos de HTML y se repiten en el backend, que es el que decide.
 
 ### Base de Datos: Microsoft SQL Server
-*   **Integridad de datos:** es un motor relacional que garantiza la estructura estricta que requiere el sistema (relaciones entre vehículos, conductores, empresas, órdenes de transporte y pesadas), con claves foráneas, restricciones y transacciones.
-*   **Coherencia con el diseño:** es el motor definido en la especificación del proyecto y en el diseño entidad-relación.
-*   **Esquema versionado como código:** la base se define en un **proyecto de base de datos de SQL Server** (`.sqlproj`) incluido en el repositorio. Contiene las tablas, funciones, procedimientos almacenados, triggers de auditoría, los datos de sistema (estados, tipos, unidades), los datos iniciales de roles y casos de uso, y un script de datos de demostración. Así, cualquier integrante puede reconstruir la base completa desde el repositorio.
-*   **Auditoría:** los triggers registran fecha y usuario de alta y modificación de cada registro, lo que da trazabilidad sobre las operaciones de pesaje.
+
+- **Integridad de datos:** se seleccionó un motor relacional que permite representar las relaciones entre vehículos, conductores, empresas, órdenes de transporte y pesadas mediante claves primarias, claves foráneas, restricciones e índices.
+- **Coherencia con el diseño:** SQL Server es el motor definido en la especificación del proyecto y utilizado en el diseño entidad-relación.
+- **Esquema versionado como código:** la estructura de la base se define en un proyecto de base de datos de SQL Server (`.sqlproj`) incluido en el repositorio. Este proyecto contiene las tablas, funciones, procedimientos almacenados, triggers de auditoría y datos iniciales de sistema, roles y puntos de menú. La publicación permite reconstruir el esquema en una nueva instancia. Los datos ficticios para pruebas se cargan por separado mediante el script `seed_demo.sql`.
+- **Auditoría:** los valores por defecto y los triggers registran la fecha y el usuario de alta y de última modificación. El backend informa el ID de red del usuario autenticado mediante `dbo.pr_context_save`, lo que permite mantener la trazabilidad de las operaciones.
 
 ### Seguridad y control de acceso
 *   **Inicio de sesión con JWT:** el usuario se autentica con su ID de red y contraseña (`POST /api/auth/login`). El backend emite un **JSON Web Token** firmado (HS256) con una vigencia de 8 horas (un turno), que incluye el usuario, sus roles y sus puntos de menú. La clave de firma se guarda en *user-secrets*, nunca en el repositorio. Se eligió JWT porque la API es *stateless*: cada petición se valida sola, sin sesiones en el servidor.

@@ -39,4 +39,4 @@ Se toma como referencia la semana de puesta en producción (semana **P**).
 | Soporte en sitio | | | | X | X | X |
 | S6 — Repaso y consultas | | | | | X | |
 
-**Carga total estimada:** 22 horas de capacitación por ciclo completo, más el soporte en sitio. La sesión S4 se repite por cada turno de báscula para cubrir a todos los operadores.
+**Carga total estimada:** 19 horas para las sesiones S1 a S5, más 1 hora por cada grupo para la sesión S6. La sesión S4 se repite por cada turno de báscula, por lo que la carga horaria total depende de la cantidad de turnos y grupos participantes. A esto se suma el soporte en sitio durante las dos primeras semanas de operación.

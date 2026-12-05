@@ -48,7 +48,7 @@ El sistema se compone de 78 Casos de Uso (CU01 a CU24 y CU030 a CU083) organizad
   3. El sistema valida que la Orden esté abierta y tenga pesajes pendientes.
   4. Se obtiene la lectura en tiempo real de la báscula digital a través del **Device Connector**.
   5. **Regla de Tolerancia:** El peso capturado debe estar dentro del margen configurado para el producto/entrega.
-  6. Se registra el peso (Tara si es el primero, Bruto si es el segundo).
+  6. Se registra el peso correspondiente según el tipo de operación: en una Autorización de Descarga, primero se registra el Bruto y luego la Tara; en una Orden de Entrega, primero se registra la Tara y luego el Bruto.
   7. Si se completan ambos pesajes, el sistema calcula el Peso Neto y cierra la transacción.
 
 ### CU21 - Crear Vehículo (Maestro)

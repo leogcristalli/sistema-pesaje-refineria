@@ -1,8 +1,6 @@
-
-
 # Manual de Usuario - Sistema de Gestión de Pesajes (CILP)
 
-Bienvenido al sistema CILP. Este manual le guiará paso a paso para utilizar el sistema de manera sencilla y eficiente.
+Bienvenido al sistema **CILP**. Este manual le guiará paso a paso para utilizar el sistema de manera sencilla y eficiente.
 
 ## 1. Iniciar sesión
 
@@ -12,9 +10,11 @@ Escriba su ID de red (ej: `YPF\USUARIO`). No distingue mayúsculas de minúscula
 
 Escriba su contraseña.
 
-Haga clic en Ingresar.
+Haga clic en **Ingresar**.
 
-Si los datos no son correctos, la pantalla muestra "Usuario o contraseña incorrectos". Si el usuario existe pero no tiene roles asignados, el sistema indica que consulte al administrador.
+Si los datos no son correctos, la pantalla muestra el mensaje "Usuario o contraseña incorrectos".
+
+Si el usuario existe pero no tiene roles asignados, el sistema no permite iniciar sesión e indica que debe consultar al administrador. Para acceder a la aplicación, cada usuario debe tener al menos un rol asignado.
 
 Si antes de iniciar sesión intentó abrir una pantalla, al ingresar el sistema lo lleva a esa pantalla, siempre que sus roles la permitan; si no, lo lleva a Inicio.
 
@@ -75,7 +75,7 @@ Si escribe en el navegador la dirección de una pantalla que su rol no permite, 
 | Conductor Transporte | Gestión de Pesadas |
 | Gerente de Puesto de Básculas | Reportes & Métricas |
 
-Esta es la asignación inicial (según la especificación del proyecto). El Administrador de Sistema puede cambiarla desde Roles y Permisos (ver sección 6).
+Esta es la asignación inicial según la especificación del proyecto. El Administrador de Sistema puede modificarla desde Roles y Permisos (ver sección 9).
 
 **Importante:** los roles determinan qué pantallas y operaciones puede utilizar cada usuario, pero no modifican el requisito de autenticación. Todo usuario con al menos un rol asignado debe configurar y utilizar el doble factor para ingresar.
 
@@ -339,4 +339,3 @@ R: Revise que la orden esté pendiente de pesaje (no cerrada ni anulada) y que l
 **P: Hubo un error al guardar.**
 
 R: El mensaje aparece dentro del formulario o de la pantalla. Revise los datos indicados. Si el error persiste, contacte a soporte informando el mensaje exacto.
-

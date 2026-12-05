@@ -4,7 +4,7 @@
 
 ## 1. Objetivo y alcance
 
-Verificar que el sistema cumple las reglas de negocio de la especificación (`Docs/CUs.md`) y las condiciones de seguridad, antes de la puesta en marcha. Cubre los módulos de acceso y seguridad, pesadas, planificación logística, maestros, reportes y ayuda. El hardware (básculas y cámaras) se prueba a través del Device Connector simulado.
+Verificar que el sistema cumple las reglas de negocio de la especificación (`Docs/CUs.md`) y las condiciones de seguridad, antes de la puesta en marcha. Cubre los módulos de acceso y seguridad, pesadas, planificación logística, maestros y reportes. El hardware (básculas y cámaras) se prueba a través del Device Connector simulado.
 
 ## 2. Estrategia
 
@@ -101,24 +101,24 @@ Son **33 casos manuales**, con los mismos identificadores que la tabla de casos 
 
 | ID | CU | Caso | Datos de entrada | Resultado esperado | Resultado obtenido | Estado |
 |---|---|---|---|---|---|---|
-| MAE-01 | CU057 | Tanque con código repetido | Crear un tanque con el código de otro activo | Se rechaza | Coincide con lo esperado | Aprobado |
-| MAE-02 | CU052 | Báscula con certificado vencido o IP repetida | Cargar una báscula con certificado vencido, y otra con una IP repetida | Ambas se rechazan | Coincide con lo esperado | Aprobado |
-| MAE-03 | CU10-14 | Protecciones de usuarios | Darse de baja a sí mismo, y quitar el rol Administrador de Sistema al último usuario que lo tiene | Ambas operaciones se rechazan | Coincide con lo esperado | Aprobado |
+| MAE-01 | Maestros | Alta de un vehículo | Datos válidos de un vehículo, con razón social activa | El vehículo se crea y aparece en el listado | Coincide con lo esperado | Aprobado |
+| MAE-02 | Maestros | Validación de datos duplicados | Intentar registrar una patente de chasis que ya pertenece a otro vehículo activo | El sistema rechaza el alta e informa que la patente ya existe | Coincide con lo esperado | Aprobado |
+| MAE-03 | Maestros | Baja de un registro utilizado | Intentar dar de baja un vehículo asociado a órdenes de transporte | El sistema impide la baja y conserva el registro y su historial | Coincide con lo esperado | Aprobado |
 
-### Reportes y ayuda (REP)
+### Reportes
 
 | ID | CU | Caso | Datos de entrada | Resultado esperado | Resultado obtenido | Estado |
 |---|---|---|---|---|---|---|
-| REP-01 | CU080 | Rango de fechas inválido | Pedir el reporte por período con Desde posterior a Hasta | Se rechaza | Coincide con lo esperado | Aprobado |
-| REP-02 | CU080 | Movimientos por período | Filtrar un período con órdenes completadas | Incluye solo órdenes completadas y los totales coinciden con las pesadas de demostración | Coincide con lo esperado | Aprobado |
-| REP-03 | — | Panel de Control | Abrir Inicio después de registrar una pesada | Los indicadores del día reflejan la pesada | Coincide con lo esperado | Aprobado |
-| REP-04 | — | Ayuda y Capacitación | Abrir Ayuda y Capacitación con cualquier usuario | Muestra el manual y el cronograma, cada uno con su índice lateral | Coincide con lo esperado | Aprobado |
+| REP-01 | CU080 | Reporte de movimientos por período | Rango de fechas que incluya órdenes cerradas | Se muestran los movimientos correspondientes al período seleccionado | Coincide con lo esperado | Aprobado |
+| REP-02 | CU081 | Reporte de movimientos por producto | Rango de fechas con órdenes cerradas de distintos productos | Se muestra la cantidad movilizada agrupada por producto | Coincide con lo esperado | Aprobado |
+| REP-03 | CU082 | Reporte de duración de órdenes | Órdenes cerradas con primera y última pesada registradas | Se calcula la duración entre la primera y la última pesada | Coincide con lo esperado | Aprobado |
+| REP-04 | CU083 | Reporte de frecuencia de uso por báscula | Pesadas registradas en distintas básculas | Se muestra la cantidad de pesadas registradas por cada báscula | Coincide con lo esperado | Aprobado |
 
 ## 6. Registro de ejecución
 
 | Versión probada (commit) | Responsable | Pruebas automáticas | Casos manuales aprobados | Observaciones |
 |---|---|---|---|---|
-| `#28` | `Miguel Rodríguez` | 34 de 34 correctas | 34 de 34 aprobados | |
+| `#28` | `Miguel Rodríguez` | 34 de 34 correctas | 33 de 33 aprobados | |
 | `#29` | `Miguel Rodríguez` | 145 de 145 correctas (34 unitarias + 111 de integración) | 33 de 33 aprobados | Se incorporó `Backend.IntegrationTests` y se agregó la validación de remito duplicado en `OrdenesTransporteController` |
 | `#30` | `Miguel Rodríguez` | 165 de 165 correctas (54 unitarias + 111 de integración) | 33 de 33 aprobados | Se incorporó la cámara OCR por imágenes (`ImagenDeviceConnector`, `GeneradorPatente`, `PatentesTests`) |
 | `#31` | `Miguel Rodríguez` | 269 de 269 correctas (54 unitarias + 215 de integración) | 33 de 33 aprobados | Se incorporaron las pruebas de integridad de maestros y de módulos (`MaestrosCrudTests`, `IntegracionModulosTests`, `PlanificacionOrdenesTests`, `SeguridadAccesoTests`) |

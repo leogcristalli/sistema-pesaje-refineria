@@ -116,6 +116,6 @@ Los usuarios sin roles asignados no pueden iniciar sesión. La obligatoriedad de
 
 * **CU80:** Reporte de movimientos por período (órdenes ejecutadas, filtrado por fecha de fin de ejecución y tipo de movimiento).
 * **CU81:** Reporte de movimientos por producto.
-* **CU82:** Cálculo de duración promedio de la Orden de Transporte (desde el primer pesaje hasta el cierre).
+* **CU82:** Cálculo de duración promedio de la Orden de Transporte (tiempo transcurrido entre la primera y la última pesada registrada).
 * **CU83:** Frecuencia de ocupación por báscula para optimización de flujo.
 

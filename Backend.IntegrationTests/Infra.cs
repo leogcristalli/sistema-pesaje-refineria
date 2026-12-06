@@ -287,6 +287,11 @@ public static class Datos
         var transportistaOriginal = Convert.ToInt64(dto["id_RazonSocialTransportista"]);
         var vehiculoOriginal = Convert.ToInt64(dto["id_Vehiculo"]);
 
+        // Si la prueba mandó a propósito un vehículo o transportista inexistente, el rechazo es el esperado:
+        // no se lo "arregla" cambiando por uno válido (el alta saldría bien y la prueba dejaría de probar eso).
+        if (!vehiculos.Contains(vehiculoOriginal) || !transportistas.Contains(transportistaOriginal))
+            return r;
+
         // 1.º: cada vehículo con el transportista original; 2.º: cada vehículo con los demás transportistas.
         var candidatos = vehiculos.Select(v => (v, transportistaOriginal))
             .Concat(transportistas.Where(t => t != transportistaOriginal)

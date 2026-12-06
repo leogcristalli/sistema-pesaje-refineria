@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -52,6 +53,7 @@ public static class BaseDatos
         using var cn = new SqlConnection(CilpFactory.Conexion);
         cn.Open();
         EjecutarScript(cn, raiz, script);
+        Datos.OlvidarVehiculos();   // las órdenes ya no existen: se descartan los vehículos recordados
     }
 
     private static void EjecutarScript(SqlConnection cn, string raiz, string rutaScript)
@@ -249,28 +251,92 @@ public static class Datos
         return Jx.Decimal(doc.RootElement, "volumenOcupado")!.Value;
     }
 
-    /// <summary>Alta de una Autorización de Descarga de crudo (camión AF789HJ, tanque TK-101).</summary>
-    public static async Task<HttpResponseMessage> AltaDescarga(HttpClient c, decimal cantidad, long? remito = null)
+    // ───────────── Alta de órdenes con vehículo libre ─────────────
+    // El seed deja abiertas órdenes para AF789HJ, AD345MN y AE123BC, y el backend no admite dos órdenes
+    // abiertas para el mismo vehículo. Si el vehículo elegido está ocupado, se prueba con los demás.
+
+    /// <summary>Vehículo y transportista con los que se dio de alta cada remito (para que las modificaciones los mantengan).</summary>
+    private static readonly ConcurrentDictionary<long, (long Vehiculo, long Transportista)> _asignacionPorRemito = new();
+
+    public static bool TryAsignacionDeRemito(long remito, out long vehiculo, out long transportista)
     {
-        var dto = new
-        {
-            id_Producto = await IdPor(c, "/api/Productos", "Petróleo Crudo", "id_Producto"),
-            id_RazonSocialCliente = await IdPor(c, "/api/RazonesSociales", "Petrolera Cuenca", "id_RazonSocial"),
-            id_RazonSocialTransportista = await IdPor(c, "/api/RazonesSociales", "Transportes Patag", "id_RazonSocial"),
-            id_Vehiculo = await IdPor(c, "/api/Vehiculos", "AF789HJ", "id_Vehiculo"),
-            id_Conductor = await IdPor(c, "/api/Conductores", "31789456", "id_Conductor"),
-            id_PuestoExpedicionRecepcion = await IdPor(c, "/api/Puestos", "Acceso Norte", "id_PuestoExpedicionRecepcion"),
-            nroRemito = remito ?? 9_000_000_000L + Random.Shared.Next(1, 999_999),
-            cantidad,
-            fecha = DateTime.Today.AddDays(2),
-            id_TipoOrden = (byte)2,
-            id_Tanque = await IdPor(c, "/api/Tanques", "TK-101", "id_Tanque")
-        };
-        return await c.PostAsJsonAsync("/api/OrdenesTransporte", dto);
+        var ok = _asignacionPorRemito.TryGetValue(remito, out var a);
+        (vehiculo, transportista) = ok ? a : (0, 0);
+        return ok;
     }
+
+    /// <summary>Se llama al restablecer la base: las órdenes recordadas ya no existen.</summary>
+    public static void OlvidarVehiculos() => _asignacionPorRemito.Clear();
+
+    /// <summary>
+    /// Alta de una orden. Si el vehículo está ocupado por una orden abierta del seed, o no pertenece al
+    /// transportista, se prueban los demás vehículos y, de ser necesario, los demás transportistas,
+    /// hasta encontrar una combinación que el backend acepte.
+    /// </summary>
+    public static async Task<HttpResponseMessage> AltaConVehiculoLibre(HttpClient c, Dictionary<string, object?> dto)
+    {
+        var r = await c.PostAsJsonAsync("/api/OrdenesTransporte", dto);
+        if (!await RechazoPorVehiculo(r))
+        {
+            Registrar(dto, r);
+            return r;
+        }
+
+        var vehiculos = await Ids(c, "/api/Vehiculos", "id_Vehiculo");
+        var transportistas = await Ids(c, "/api/RazonesSociales", "id_RazonSocial");
+        var transportistaOriginal = Convert.ToInt64(dto["id_RazonSocialTransportista"]);
+        var vehiculoOriginal = Convert.ToInt64(dto["id_Vehiculo"]);
+
+        // 1.º: cada vehículo con el transportista original; 2.º: cada vehículo con los demás transportistas.
+        var candidatos = vehiculos.Select(v => (v, transportistaOriginal))
+            .Concat(transportistas.Where(t => t != transportistaOriginal)
+                                  .SelectMany(t => vehiculos.Select(v => (v, t))));
+        foreach (var (v, t) in candidatos)
+        {
+            if (v == vehiculoOriginal && t == transportistaOriginal) continue;
+            dto["id_Vehiculo"] = v;
+            dto["id_RazonSocialTransportista"] = t;
+            r = await c.PostAsJsonAsync("/api/OrdenesTransporte", dto);
+            if (!await RechazoPorVehiculo(r)) break;
+        }
+        Registrar(dto, r);
+        return r;
+    }
+
+    private static async Task<List<long>> Ids(HttpClient c, string url, string campoId)
+    {
+        var r = await c.GetAsync(url);
+        r.EnsureSuccessStatusCode();
+        using var doc = await Jx.Leer(r);
+        return doc.RootElement.EnumerateArray()
+            .Select(it => Jx.Entero(it, campoId))
+            .Where(id => id is not null).Select(id => id!.Value).ToList();
+    }
+
+    /// <summary>El alta fue rechazada solo porque el vehículo está ocupado o no corresponde al transportista.</summary>
+    private static async Task<bool> RechazoPorVehiculo(HttpResponseMessage r)
+    {
+        if (r.StatusCode != HttpStatusCode.BadRequest) return false;
+        var texto = await r.Content.ReadAsStringAsync();
+        return texto.Contains("ya está asignado", StringComparison.OrdinalIgnoreCase)
+            || texto.Contains("no pertenece al transportista", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void Registrar(Dictionary<string, object?> dto, HttpResponseMessage r)
+    {
+        if (r.IsSuccessStatusCode && dto["nroRemito"] is long remito)
+            _asignacionPorRemito[remito] = (Convert.ToInt64(dto["id_Vehiculo"]), Convert.ToInt64(dto["id_RazonSocialTransportista"]));
+    }
+
+    /// <summary>Alta de una Autorización de Descarga de crudo (tanque TK-101; el vehículo se elige libre).</summary>
+    public static async Task<HttpResponseMessage> AltaDescarga(HttpClient c, decimal cantidad, long? remito = null) =>
+        await Ordenes.Alta(c, await Ordenes.Dto(c, Ordenes.Descarga, cantidad, remito));
 
     public static async Task<long> IdDe(HttpResponseMessage creada)
     {
+        if (!creada.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                $"El alta falló ({(int)creada.StatusCode}): {await creada.Content.ReadAsStringAsync()}");
         using var doc = await Jx.Leer(creada);
         return Jx.Entero(doc.RootElement, "id_OrdenTransporte")!.Value;
     }

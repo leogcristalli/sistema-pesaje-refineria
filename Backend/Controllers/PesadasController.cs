@@ -160,6 +160,14 @@ namespace Backend.Controllers
                 return BadRequest("La orden no está abierta (ya fue cerrada o cancelada).");
             }
 
+            // CU078-RN03: ninguna pesada puede superar el peso máximo del vehículo.
+            var vehiculo = await _context.Vehiculos.AsNoTracking().FirstOrDefaultAsync(v => v.Id_Vehiculo == ot.Id_Vehiculo);
+            if (vehiculo != null && pesada.Cantidad > vehiculo.PesoMaximo)
+            {
+                return BadRequest($"El peso ({pesada.Cantidad:N2} kg) supera el peso máximo del vehículo {vehiculo.PatenteChasis} " +
+                                  $"({vehiculo.PesoMaximo:N2} kg).");
+            }
+
             // 6. Validar pesajes pendientes
             var pesadasPrevias = await _context.Pesadas
                 .AsNoTracking()

@@ -30,13 +30,14 @@ Se toma como referencia la semana de puesta en producción (semana **P**).
 | Actividad | P−3 | P−2 | P−1 | P | P+1 | P+2 |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
 | Preparación del entorno de prueba y del material | X | | | | | |
+| Configuración del autenticador de cada participante en su primer ingreso (15 min por persona) | | X | X | | | |
 | S1 — Administración del sistema | X | | | | | |
 | S2 — Datos maestros (y carga inicial de maestros) | | X | | | | |
 | S3 — Planificación logística | | X | | | | |
 | S4 — Operación de báscula (por turnos) | | | X | | | |
 | S5 — Reportes y toma de decisiones | | | X | | | |
 | Puesta en producción | | | | X | | |
-| Soporte en sitio | | | |  | X | X |
+| Soporte en sitio | | | | | X | X |
 | S6 — Repaso y consultas | | | | | X | |
 
-**Carga total estimada:** 19 horas para las sesiones S1 a S5, más 1 hora por cada grupo para la sesión S6. La sesión S4 se repite por cada turno de báscula, por lo que la carga horaria total depende de la cantidad de turnos y grupos participantes. A esto se suma el soporte en sitio durante las dos primeras semanas de operación.
+**Carga total estimada:** 19 horas para las sesiones S1 a S5, más 15 minutos por participante para la configuración inicial del autenticador y 1 hora por cada grupo para la sesión S6. La sesión S4 se repite por cada turno de báscula, por lo que la carga horaria total depende de la cantidad de turnos y grupos participantes. A esto se suma el soporte en sitio durante las dos primeras semanas de operación.

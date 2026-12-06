@@ -158,7 +158,7 @@ En el menú lateral, haga clic en Gestión de Pesadas.
 
 Escriba la patente en Consultar Orden Asignada al Vehículo y haga clic en Buscar por Patente, o
 
-Haga clic en Detectar con cámara. Si hay capturas disponibles, puede elegir una imagen de la carpeta en el desplegable o dejar Última captura, que toma la captura más reciente que corresponda a un camión con orden pendiente de pesaje. La cámara lee la patente y muestra su orden.
+Haga clic en Detectar con cámara. Si hay capturas disponibles, puede elegir una imagen de la carpeta en el desplegable o dejar Última captura. Si antes eligió una captura de la lista, Última captura vuelve a ella mientras su camión siga con una orden pendiente; si no, usa la más reciente que corresponda a una orden pendiente. La cámara lee la patente y muestra su orden.
 
 Aparecen los datos de la orden pendiente de ese camión (si ya hizo la primera pesada, se muestra esa orden). Haga clic en Registrar Pesada para esta OT →.
 
@@ -278,11 +278,11 @@ Registros usados en órdenes: un vehículo, conductor, producto, razón social, 
 
 ## 10. Lectura de báscula y cámara
 
-En esta versión la báscula es simulada y la cámara funciona en modo simulado o mediante lectura OCR por imágenes (`Backend/camaras/`):
+En esta versión, la báscula es siempre simulada. La cámara tiene dos modos de funcionamiento: `Simulado` e `Imagen` (por defecto). En el modo `Imagen`, el sistema lee mediante OCR las capturas almacenadas en la carpeta `Backend/camaras/`.
 
 **Leer de báscula:** en Nueva Pesada, elija la orden y la báscula y haga clic en Leer de báscula. Si la báscula no está operativa (por ejemplo, con el certificado vencido), use el ingreso manual con motivo.
 
-**Detectar con cámara:** en Gestión de Pesadas, puede elegir una captura del desplegable (o usar Última captura, que toma la captura más reciente de un camión con orden pendiente de pesaje) y presionar Detectar con cámara para leer la patente con OCR y mostrar la orden pendiente que le corresponde. Si ninguna captura corresponde a un camión pendiente, el sistema informa la patente que leyó y que no tiene órdenes pendientes. Cada vehículo activo cuenta además con su imagen generada automáticamente si no tenía una captura previa.
+**Detectar con cámara:** en Gestión de Pesadas, puede elegir una captura del desplegable o usar Última captura. Si antes eligió una captura de la lista, Última captura vuelve a ella mientras su camión siga con una orden pendiente; si no, usa la más reciente que corresponda a una orden pendiente. Presione Detectar con cámara para leer la patente con OCR y mostrar la orden pendiente que le corresponde. Si ninguna captura corresponde a un camión pendiente, el sistema informa la patente que leyó y que no tiene órdenes pendientes. Cada vehículo activo cuenta además con su imagen generada automáticamente si no tenía una captura previa.
 
 **Estado de Hardware:** el Panel de Control muestra si cada báscula y cámara está en línea.
 
@@ -334,7 +334,7 @@ R: Es una protección del sistema: un registro asociado a órdenes (o una báscu
 
 **P: Detecto con cámara y dice que la patente leída no tiene órdenes pendientes, pero el camión sí tiene una orden.**
 
-R: Revise que la orden esté pendiente de pesaje (no cerrada ni anulada) y que la captura elegida sea la del camión correcto. Con Última captura el sistema busca la captura más reciente de un camión con orden pendiente; si prefiere, elija la imagen del desplegable.
+R: Revise que la orden esté pendiente de pesaje (no cerrada ni anulada) y que la captura elegida sea la del camión correcto. Si antes eligió una captura de la lista, Última captura vuelve a ella mientras su camión siga con una orden pendiente; si no, usa la más reciente que corresponda a una orden pendiente. Si prefiere, elija la imagen del desplegable.
 
 **P: Hubo un error al guardar.**
 

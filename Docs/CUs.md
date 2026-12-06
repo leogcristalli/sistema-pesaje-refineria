@@ -94,7 +94,7 @@ Pila tecnológica definida para el proyecto:
 * **Backend:** .NET (WebAPI).
 * **Frontend:** React JS (Single Page Application).
 * **Base de Datos:** SQL Server.
-* **Integración de Hardware:** módulo "Device Connector" en .NET detrás de la interfaz `IDeviceConnector`. La implementación incluida es un **simulador** (`Hardware:Modo = "Simulado"`) de básculas y cámaras OCR; un conector real solo debe implementar la misma interfaz.
+* **Integración de Hardware:** * **Integración de Hardware:** módulo "Device Connector" en .NET detrás de la interfaz `IDeviceConnector`. La báscula es siempre simulada. La cámara tiene dos modos: `Simulado` y `Imagen` (por defecto), que lee con OCR las capturas de una carpeta. Un conector real solo debe implementar la misma interfaz.
 * **Seguridad:** inicio de sesión con JWT, control de acceso basado en roles y puntos de menú (RBAC) y doble factor de autenticación (2FA) obligatorio para todos los usuarios con roles asignados, independientemente de su perfil. La configuración inicial se realiza mediante código QR y la verificación utiliza TOTP.
 
 ### Autenticación y doble factor

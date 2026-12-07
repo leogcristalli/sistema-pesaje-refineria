@@ -122,19 +122,19 @@ Haga clic en Nueva Autorización o Nueva Entrega.
 
 Complete el formulario:
 
-- Fecha planificada: fecha en la que se espera al camión. El formulario no permite elegir una fecha anterior a hoy.
-- Cantidad (KG): peso estimado en kilogramos (ej: 30000).
+- Fecha planificada: fecha en la que se espera al camión. No puede ser anterior a hoy.
+- Cantidad (KG): peso estimado en kilogramos (ej: 25000). No puede superar la capacidad de carga del vehículo elegido, que es su peso máximo menos su peso sin carga.
 - Centro de recepción (descargas) o Puesto de expedición (entregas).
 - Nro. de remito.
 - Producto / Material.
 - Tanque de destino: obligatorio en las descargas. En las entregas, el tanque de origen es opcional. La lista muestra la capacidad disponible de cada tanque.
-- Proveedor (descargas) o Cliente (entregas), Transportista, Vehículo y Conductor.
+- Proveedor (descargas) o Cliente (entregas), Transportista, Vehículo y Conductor. El proveedor, el cliente y el transportista deben estar registrados con ese rol en Razones Sociales; el vehículo debe pertenecer al transportista elegido y no puede estar asignado a otra orden de transporte abierta.
 
 Haga clic en Crear orden.
 
 **Control de capacidad:** en una descarga, el sistema convierte los kilos a litros según la densidad del producto y verifica que el tanque tenga espacio. Si la carga no entra, lo indica en el formulario y no permite guardar. Al crear la descarga, ese volumen queda reservado en el tanque.
 
-Si algún dato no es válido (por ejemplo, un vehículo dado de baja), el error se muestra dentro del formulario, arriba de los botones.
+Si algún dato no es válido (por ejemplo, un vehículo dado de baja, o ya asignado a otra orden abierta), el error se muestra dentro del formulario, arriba de los botones.
 
 **Desde Órdenes de Transporte**
 
@@ -143,9 +143,9 @@ Los Planificadores usan la pantalla Órdenes de Transporte. Con el botón + Nuev
 **Acciones sobre una orden existente**
 
 - Ver detalle (ojo): todos los datos de la orden, incluido el puesto, el tanque, el estado y, si corresponde, la replanificación o la anulación con su motivo. En Órdenes de Transporte también muestra las pesadas registradas.
-- Modificar (lápiz): permite corregir la cantidad, el puesto, el producto, el tanque, el cliente o proveedor, el transportista, el vehículo y el conductor. La fecha no se modifica acá: se cambia con Replanificar. Si se cambia la cantidad o el tanque de una descarga, el sistema recalcula la reserva y vuelve a controlar la capacidad.
+- Modificar (lápiz): permite corregir la cantidad, el puesto, el producto, el tanque, el cliente o proveedor, el transportista, el vehículo y el conductor. La fecha no se modifica acá: se cambia con Replanificar. Si se cambia la cantidad o el tanque de una descarga, el sistema recalcula la reserva y vuelve a controlar la capacidad. Al guardar se vuelven a aplicar los controles del alta sobre el proveedor, el cliente, el transportista, el vehículo y la capacidad de carga.
 - Replanificar (calendario, en Órdenes de Transporte): cambia la fecha planificada. Pide la nueva fecha (no anterior a hoy y distinta de la actual) y un motivo obligatorio. La orden queda en estado Replanificado y el motivo queda registrado.
-- Cancelar orden (círculo tachado, en Planificación Logística): pide un motivo obligatorio. La orden queda Anulada, con la fecha y el motivo de la anulación. En una descarga, se libera el volumen reservado en el tanque.
+- Cancelar orden (círculo tachado, en Planificación Logística): pide un motivo obligatorio. La orden queda Anulada, con la fecha y el motivo de la anulación. En una descarga, se libera el volumen reservado en el tanque. El vehículo queda libre para asignarse a otra orden.
 - Eliminar orden (papelera): elimina la orden, previa confirmación. No se puede eliminar una orden que ya tiene pesadas registradas.
 
 **Paso 2: Registrar el pesaje (Báscula)**
@@ -156,7 +156,7 @@ En el menú lateral, haga clic en Gestión de Pesadas.
 
 **Identificar el camión:**
 
-Escriba la patente en Consultar Orden Asignada al Vehículo y haga clic en Buscar por Patente, o
+Escriba la patente (letras y números, hasta 12 caracteres) en Consultar Orden Asignada al Vehículo y haga clic en Buscar por Patente, o
 
 Haga clic en Detectar con cámara. Si hay capturas disponibles, puede elegir una imagen de la carpeta en el desplegable o dejar Última captura. Si antes eligió una captura de la lista, Última captura vuelve a ella mientras su camión siga con una orden pendiente; si no, usa la más reciente que corresponda a una orden pendiente. La cámara lee la patente y muestra su orden.
 
@@ -192,6 +192,7 @@ Tras la segunda pesada, el sistema calcula el Peso Neto (Bruto − Tara), cierra
 **Controles del sistema:**
 
 - El peso debe ser mayor que cero.
+- El peso no puede superar el peso máximo del vehículo.
 - Una pesada automática debe tener exactamente el peso que leyó la báscula; si no, debe registrarse como manual con motivo.
 - La báscula debe estar activa y con el certificado vigente.
 - La orden debe estar abierta y tener pesadas pendientes (admite solo dos).
@@ -206,7 +207,7 @@ Cuando la orden tiene las dos pesadas, en su fila aparece el botón Ticket (las 
 
 Haga clic en Ticket.
 
-Se abre el Comprobante de Pesada con los datos de la orden, el remito, el producto, el vehículo, el conductor, el transportista, las dos pesadas con su hora y su báscula (o "Ingreso manual", con el motivo), y el Peso Neto frente a lo planificado.
+Se abre el Comprobante Oficial de Pesada con los datos de la orden, el remito, el producto, el vehículo, el conductor, el transportista, las dos pesadas con su hora y su báscula (o "Ingreso manual", con el motivo), y el Peso Neto frente a lo planificado.
 
 Use Imprimir Comprobante: se imprime solo el ticket, sin el resto de la pantalla. Cerrar vuelve a la lista.
 
@@ -316,6 +317,10 @@ R: La búsqueda muestra solo órdenes pendientes de pesaje. La orden puede no ha
 
 R: El peso neto se desvía de lo planificado más de lo que admite el producto. Verifique la lectura de la báscula. La pesada rechazada no queda registrada. Si la cantidad planificada estaba mal, una orden en ejecución ya no se puede modificar: consulte a Logística.
 
+**P: Al registrar la pesada aparece que el peso supera el peso máximo del vehículo.**
+
+R: Ninguna pesada puede superar el peso máximo del vehículo (tara más carga). Verifique la lectura de la báscula o el peso escrito. Si el vehículo cargado realmente lo supera, la pesada no se registra.
+
 **P: Aparece "El peso no coincide con una lectura reciente de la báscula".**
 
 R: Se marcó como automática una pesada con un peso escrito o corregido a mano. Vuelva a leer la báscula, o regístrela como ingreso manual indicando el motivo.
@@ -327,6 +332,10 @@ R: La orden ya tiene pesadas (Ejecución), está cerrada (Definitivo) o anulada.
 **P: Al crear o modificar una Autorización de Descarga aparece "Capacidad insuficiente".**
 
 R: El tanque elegido no tiene espacio para la cantidad planificada. Elija otro tanque o reduzca la cantidad. La capacidad disponible de cada tanque se ve en la pantalla Tanques.
+
+**P: Al crear o modificar una orden aparece que el vehículo ya está asignado, que no pertenece al transportista, que la razón social no está registrada con el rol correspondiente o que la cantidad supera la capacidad de carga.**
+
+R: Son controles del sistema. Un vehículo solo puede estar en una orden de transporte abierta a la vez (queda libre cuando la orden se cierra o se cancela), debe pertenecer al transportista elegido, y la cantidad no puede superar su capacidad de carga (peso máximo menos peso sin carga). El proveedor, el cliente y el transportista deben estar registrados con ese rol en Razones Sociales. Elija otro vehículo, corrija el transportista o reduzca la cantidad.
 
 **P: No puedo modificar o dar de baja un vehículo, conductor, producto, razón social, tanque, puesto o báscula.**
 

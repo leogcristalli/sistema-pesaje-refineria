@@ -329,13 +329,13 @@ R: Se marcó como automática una pesada con un peso escrito o corregido a mano.
 
 R: La orden ya tiene pesadas (Ejecución), está cerrada (Definitivo) o anulada. Solo se modifican órdenes abiertas sin pesadas.
 
-**P: Al crear o modificar una Autorización de Descarga aparece "Capacidad insuficiente".**
-
-R: El tanque elegido no tiene espacio para la cantidad planificada. Elija otro tanque o reduzca la cantidad. La capacidad disponible de cada tanque se ve en la pantalla Tanques.
-
 **P: Al crear o modificar una orden aparece que el vehículo ya está asignado, que no pertenece al transportista, que la razón social no está registrada con el rol correspondiente o que la cantidad supera la capacidad de carga.**
 
 R: Son controles del sistema. Un vehículo solo puede estar en una orden de transporte abierta a la vez (queda libre cuando la orden se cierra o se cancela), debe pertenecer al transportista elegido, y la cantidad no puede superar su capacidad de carga (peso máximo menos peso sin carga). El proveedor, el cliente y el transportista deben estar registrados con ese rol en Razones Sociales. Elija otro vehículo, corrija el transportista o reduzca la cantidad.
+
+**P: Al crear o modificar una Autorización de Descarga aparece "Capacidad insuficiente".**
+
+R: El tanque elegido no tiene espacio para la cantidad planificada. Elija otro tanque o reduzca la cantidad. La capacidad disponible de cada tanque se ve en la pantalla Tanques.
 
 **P: No puedo modificar o dar de baja un vehículo, conductor, producto, razón social, tanque, puesto o báscula.**
 

@@ -4,7 +4,7 @@ Guía completa para levantar el sistema en un entorno local: base de datos, dato
 
 ## Requisitos previos
 
-- **SQL Server**: SQL Server Express (instancia `.\SQLEXPRESS`) o SQL Server LocalDB (instancia `(localdb)\MSSQLLocalDB`, incluida con Visual Studio).
+- **SQL Server:** SQL Server Express (instancia `.\SQLEXPRESS`) o SQL Server LocalDB (instancia `(localdb)\MSSQLLocalDB`, incluida con Visual Studio).
 - **Visual Studio 2022 o posterior** con la carga de trabajo *Almacenamiento y procesamiento de datos* (SQL Server Data Tools), para publicar el proyecto de base de datos. Como alternativa sin interfaz gráfica se puede usar MSBuild y `sqlpackage` (ver más abajo).
 - **.NET SDK 10**.
 - **Node.js** (versión LTS) y npm.
@@ -54,7 +54,7 @@ Crea las tablas, funciones, procedimientos almacenados y triggers de auditoría,
 
 Con LocalDB, si la instancia está detenida:
 
-```
+```powershell
 sqllocaldb start MSSQLLocalDB
 ```
 
@@ -66,13 +66,13 @@ El script `seed_demo.sql` **no se ejecuta al publicar**; se corre manualmente. C
 
 Desde la raíz del repositorio, con SQL Server Express:
 
-```
+```powershell
 sqlcmd -S .\SQLEXPRESS -E -d BalanzaCILP -f 65001 -b -i Database\Balanza.CILP.DataBase\scripts\testdata\seed_demo.sql
 ```
 
 Con LocalDB (el servidor va entre comillas):
 
-```
+```powershell
 sqlcmd -S "(localdb)\MSSQLLocalDB" -E -d BalanzaCILP -f 65001 -b -i Database\Balanza.CILP.DataBase\scripts\testdata\seed_demo.sql
 ```
 
@@ -95,7 +95,7 @@ Contraseña de ambos: `Demo1234!`
 
 Al probar el sistema (pesar, crear o cancelar órdenes) se consumen las órdenes pendientes. El script `reset_demo.sql` las repone. Tampoco se ejecuta al publicar y debe correrse **desde la raíz del repositorio**, porque incluye `seed_demo.sql` con una ruta relativa a esa carpeta:
 
-```
+```powershell
 sqlcmd -S .\SQLEXPRESS -E -d BalanzaCILP -f 65001 -b -i Database\Balanza.CILP.DataBase\scripts\testdata\reset_demo.sql
 ```
 
@@ -119,13 +119,13 @@ No modifica los maestros (vehículos, conductores, básculas, tanques, usuarios,
 
 La cadena de conexión **no está en el repositorio**: se configura con *user-secrets* de .NET. Desde la carpeta `Backend/`:
 
-```
+```powershell
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.\SQLEXPRESS;Database=BalanzaCILP;Trusted_Connection=True;TrustServerCertificate=True"
 ```
 
 Con LocalDB:
 
-```
+```powershell
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\MSSQLLocalDB;Database=BalanzaCILP;Trusted_Connection=True;TrustServerCertificate=True"
 ```
 
@@ -134,12 +134,14 @@ El valor de `Database=` debe coincidir con el nombre usado al publicar.
 La **clave de firma de los tokens** (JWT) tampoco está en el repositorio. Cada entorno genera la suya, de al menos 32 caracteres, y la guarda en *user-secrets*. Desde PowerShell (5.1 o 7), en `Backend/`:
 
 ```powershell
-$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); dotnet user-secrets set "Jwt:Key" ([Convert]::ToBase64String($b))
+$b = New-Object byte[] 48
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+dotnet user-secrets set "Jwt:Key" ([Convert]::ToBase64String($b))
 ```
 
 Luego, desde `Backend/`:
 
-```
+```powershell
 dotnet run --launch-profile http
 ```
 
@@ -155,7 +157,7 @@ Todos los endpoints exigen sesión iniciada: `http://localhost:5033/api/Tanques`
 
 Desde la carpeta `Frontend/`:
 
-```
+```powershell
 npm install
 npm run dev
 ```
@@ -168,10 +170,10 @@ El frontend se comunica con la API en `http://localhost:5033/api` (definido en `
 
 ## Inicio de sesión y permisos
 
-- **Login:** `POST /api/auth/login` con ID de red y contraseña. Devuelve un token JWT (vigencia de 8 horas, `Jwt:HorasVigencia`) con el usuario, sus roles y sus puntos de menú. El frontend lo guarda en `sessionStorage` (se borra al cerrar la pestaña), lo envía en cada petición y vuelve al login si la API responde 401.
-- **Doble factor (2FA):** TOTP según RFC 6238 (6 dígitos, paso de 30 s), compatible con Google Authenticator, Microsoft Authenticator y Authy. Los usuarios con alguno de los roles de `Auth:DobleFactor:RolesObligatorios` (en `appsettings.json`: Administrador de Sistema, de Negocio, de Recepción y de Despacho) deben usarlo, y quien ya lo configuró lo usa siempre. Con `Auth:DobleFactor:Habilitado = false` se desactiva. Con contraseña correcta, el login no devuelve la sesión sino un desafío de 5 minutos (otra clave y otra audiencia: el resto de la API no lo acepta) que solo sirve para `POST /api/auth/2fa/enrolar/iniciar`, `/2fa/enrolar/confirmar` y `/2fa/verificar`. El secreto se guarda cifrado (AES-GCM, clave derivada de `Jwt:Key`) en `t_Usuario`, un código no puede usarse dos veces y tras 5 intentos fallidos el usuario queda bloqueado 5 minutos. El Administrador de Sistema puede restablecerlo desde la pantalla Usuarios (`POST /api/usuarios/{id}/reiniciar-2fa`). Requiere publicar la versión actual del proyecto de base de datos, que agrega tres columnas a `t_Usuario`.
+- **Login:** `POST /api/auth/login` con ID de red y contraseña. Cuando corresponde, el proceso continúa con el enrolamiento o la verificación del segundo factor antes de habilitar la sesión. Una vez completada la autenticación, se obtiene un token JWT (vigencia de 8 horas, `Jwt:HorasVigencia`) con el usuario, sus roles y sus puntos de menú. El frontend lo guarda en `sessionStorage` (se borra al cerrar la pestaña), lo envía en cada petición y vuelve al login si la API responde 401.
+- **Doble factor (2FA):** TOTP según RFC 6238 (6 dígitos, paso de 30 s), compatible con Google Authenticator, Microsoft Authenticator y Authy. **Es obligatorio para todos los usuarios con al menos un rol asignado, independientemente del rol o de las pantallas a las que tengan acceso.** Los usuarios que todavía no lo configuraron deben completar el enrolamiento mediante el QR y verificar un código válido. Una vez configurado, deben ingresar un código en cada inicio de sesión. Con contraseña correcta, el login no devuelve directamente la sesión sino un desafío de 5 minutos (otra clave y otra audiencia: el resto de la API no lo acepta) que solo sirve para `POST /api/auth/2fa/enrolar/iniciar`, `/2fa/enrolar/confirmar` y `/2fa/verificar`. El secreto se guarda cifrado (AES-GCM, clave derivada de `Jwt:Key`) en `t_Usuario`, un código no puede usarse dos veces y tras 5 intentos fallidos el usuario queda bloqueado 5 minutos. El Administrador de Sistema puede restablecerlo desde la pantalla Usuarios (`POST /api/usuarios/{id}/reiniciar-2fa`). Requiere publicar la versión actual del proyecto de base de datos, que agrega tres columnas a `t_Usuario`.
 - **Puntos de menú:** hay uno por pantalla (`t_CasoDeUso`). Cada rol tiene puntos de menú asignados y un usuario ve las pantallas de todos sus roles. Inicio es visible para cualquier usuario con sesión iniciada. Autorizaciones de Descarga, Órdenes de Entrega y Órdenes de Transporte son tres pantallas independientes con su propio punto de menú.
-- **API:** todos los endpoints exigen sesión iniciada, salvo el login. Cada controller exige su punto de menú (atributo `[Permiso]`; sin el punto responde 403). Las consultas de maestros, el Panel de Control y las pesadas del panel quedan abiertas a cualquier usuario con sesión porque alimentan otras pantallas.
+- **API:** todos los endpoints exigen sesión iniciada, salvo el login y las acciones específicas del proceso de autenticación de doble factor. Cada controller exige su punto de menú (atributo `[Permiso]`; sin el punto responde 403). Las consultas de maestros, el Panel de Control y las pesadas del panel quedan abiertas a cualquier usuario con sesión porque alimentan otras pantallas.
 - **Auditoría:** cada conexión a la base registra al usuario de la aplicación (`dbo.pr_context_save`), de modo que `Audit_Insert_User` y `Audit_Update_User` guardan su ID de red. Los scripts ejecutados con `sqlcmd` quedan a nombre del usuario de Windows.
 - **Asignación inicial:** según la tabla de actores de la especificación. Administrador de Sistema → Puntos de Menú, Roles, Usuarios, Básculas y Dispositivos; Administrador de Negocio → Conductores, Vehículos, Productos, Razones Sociales, Puestos y Tanques; Administrador de Recepción → Autorizaciones de Descarga; Planificador de Descarga y Planificador de Carga → Órdenes de Transporte; Administrador de Despacho → Órdenes de Entrega; Conductor Transporte → Gestión de Pesadas; Gerente de Puesto de Básculas → Reportes.
 - **Script frente a pantalla:** la publicación de la base solo **inserta lo que falta** (puntos de menú, los 8 roles base y la asignación inicial). Los nombres, las bajas, los roles nuevos y las asignaciones se administran desde las pantallas Puntos de Menú, Roles y Permisos y Usuarios, y una nueva publicación no los sobrescribe.
@@ -181,7 +183,7 @@ El frontend se comunica con la API en `http://localhost:5033/api` (definido en `
 
 El proyecto `Backend.Tests` (xUnit, 54 pruebas unitarias) prueba el doble factor (algoritmo TOTP contra los vectores oficiales del RFC 6238, Base32 contra el RFC 4648, rechazo de códigos reutilizados/vencidos/mal formados y cifrado del secreto) y la normalización y búsqueda por similitud de patentes (`PatentesTests`):
 
-```
+```powershell
 dotnet test Backend.Tests
 ```
 
@@ -197,42 +199,5 @@ Las pruebas funcionales manuales desde la interfaz están descritas en `Docs/Pla
 ## Limitaciones conocidas
 
 - **Permisos en el token:** los permisos viajan dentro del JWT. Un cambio de roles, de los puntos de menú de un rol o la baja de un usuario se aplica cuando el usuario vuelve a iniciar sesión (como máximo, al vencer el token a las 8 horas).
-- **Doble factor de autenticación (2FA):** no hay códigos de recuperación (si se pierde el teléfono, el Administrador de Sistema debe restablecer el segundo factor desde Usuarios). Los intentos fallidos se cuentan en memoria y se reinician con el backend. El secreto se cifra con una clave derivada de `Jwt:Key`: si esa clave cambia, los secretos guardados dejan de poder leerse y cada usuario debe configurar su autenticador nuevamente. Todos los usuarios con al menos un rol asignado deben completar el enrolamiento antes de acceder al sistema.
-- **Hardware y cámara OCR:** las básculas se simulan con `SimulatedDeviceConnector`. La cámara soporta modo `"Simulado"` o `"Imagen"` (`ImagenDeviceConnector`, configurado por defecto en `appsettings.json`), que lee capturas de `Backend/camaras/` usando Tesseract (`Backend/tessdata/eng.traineddata`) y genera automáticamente imágenes para los vehículos activos sin captura al iniciar o al dar de alta/modificar un vehículo. Para equipos reales se implementa otro conector con la interfaz `IDeviceConnector`.
-- **Volumen de los tanques:** representa reservas, no el stock real. Al cerrarse una descarga queda reservada la cantidad planificada (no el neto pesado), y las órdenes de entrega no descuentan volumen del tanque de origen.
-- **Órdenes de entrega:** tienen un solo detalle y una sola orden de transporte.
-- **Unicidad de documentos:** no se controla que el número de documento de los conductores ni el CUIT de las razones sociales sean únicos.
-- **Ocupación por báscula (CU083):** mide la frecuencia de uso (cantidad de pesadas), no el tiempo de ocupación.
-
-## Solución de problemas
-
-**El backend arranca con el error "Falta ConnectionStrings:DefaultConnection".**
-No se configuró el secreto. Ejecutar el comando `dotnet user-secrets set "ConnectionStrings:DefaultConnection" ...` del paso 3 desde la carpeta `Backend/`.
-
-**El backend arranca con el error "Falta Jwt:Key".**
-No se configuró la clave de firma de los tokens. Ejecutar el comando `dotnet user-secrets set "Jwt:Key" ...` del paso 3 desde la carpeta `Backend/`.
-
-**El login indica "El usuario no tiene roles asignados".**
-El usuario existe pero no tiene roles activos. Un administrador puede asignarlos desde la pantalla Usuarios; para los usuarios de demostración, ejecutar `seed_demo.sql`.
-
-**El backend no se conecta a la base ("Cannot open database" o "Invalid object name").**
-Verificar que la instancia de SQL Server esté en ejecución y que el `Server` de la cadena de conexión coincida con la instancia, y que `Database=` sea la base en la que se publicó el proyecto. Si las tablas quedaron en `master` y la cadena apunta a `BalanzaCILP` (o al revés), la API falla en todas las pantallas. Para ver las bases existentes:
-
-```
-sqlcmd -S "(localdb)\MSSQLLocalDB" -E -Q "SELECT name FROM sys.databases"
-```
-
-**`sqlcmd` indica "Error Locating Server/Instance Specified".**
-El servidor indicado no existe en el equipo. Si solo está instalado LocalDB, usar `-S "(localdb)\MSSQLLocalDB"` en lugar de `.\SQLEXPRESS`.
-
-**`dotnet run` permanece mucho tiempo en "Compilando...".**
-Cancelar con `Ctrl+C`, ejecutar `dotnet build-server shutdown` y luego `dotnet run --no-build --launch-profile http`. Si el repositorio está dentro de OneDrive, moverlo a otra carpeta (por ejemplo `C:\dev`): OneDrive puede bloquear los archivos de `bin` y `obj`.
-
-**El frontend carga pero las listas aparecen vacías o hay errores de red.**
-Confirmar que el backend esté en ejecución en el puerto 5033 con el perfil `http`, y que el frontend corra exactamente en `http://localhost:5173`, porque el backend rechaza otros orígenes (CORS).
-
-**Las listas están vacías aunque la conexión funciona.**
-Faltan los datos de demostración (paso 2), o crear los registros desde la sección Administración.
-
-**La lectura de báscula indica que no está operativa.**
-El simulador marca una báscula como no operativa cuando tiene el certificado vencido. Usar otra báscula, actualizar el vencimiento desde Administración → Básculas o cargar la pesada con Ingreso Manual.
+- **Doble factor de autenticación (2FA):** no hay códigos de recuperación (si se pierde el teléfono, el Administrador de Sistema debe restablecer el segundo factor desde Usuarios). Los intentos fallidos se cuentan en memoria y se reinician con el backend. El secreto se cifra con una clave derivada de `Jwt:Key`: si esa clave cambia, los secretos guardados dejan de poder leerse y cada usuario debe configurar su autenticador nuevamente. **Todos los usuarios con al menos un rol asignado deben completar el enrolamiento antes de acceder al sistema.**
+- **Hardware y cámara OCR:** las básculas se simulan con `SimulatedDeviceConnector`. La cámara soporta modo `"Simulado"` o `"Imagen"` (`ImagenDeviceConnector`, configurado por defecto en `appsettings.json`), que lee capturas de `Backend/camaras/` usando Tesseract (`Backend/tessdata/eng.traineddata`) y genera automáticamente imágenes

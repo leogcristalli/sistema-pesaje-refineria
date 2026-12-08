@@ -1,3 +1,4 @@
+
 using System.Net;
 using System.Net.Http.Json;
 using Xunit;
@@ -314,7 +315,20 @@ public class IntegracionModulosTests : IClassFixture<CilpFactory>
     {
         var c = await Api.ComoAdmin(_f);
         var dto = await Ordenes.Dto(c, Ordenes.Entrega);
+
+        // Primero se crea la orden comercial: el endpoint no valida vehículos.
+        var altaOrden = await Ordenes.Alta(c, dto);
+        Assert.Equal(HttpStatusCode.Created, altaOrden.StatusCode);
+
+        using var doc = await Jx.Leer(altaOrden);
+        var idDetalle = Jx.Entero(doc.RootElement, "id_OrdenDetalle")!.Value;
+
+        // La validación del vehículo corresponde al alta de la Orden de Transporte.
+        dto["id_OrdenDetalle"] = idDetalle;
         dto["id_Vehiculo"] = 999_999;
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Alta(c, dto)).StatusCode);
+
+        var altaTransporte = await c.PostAsJsonAsync("/api/OrdenesTransporte", dto);
+
+        Assert.Equal(HttpStatusCode.BadRequest, altaTransporte.StatusCode);
     }
 }

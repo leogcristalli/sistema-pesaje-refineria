@@ -1,3 +1,4 @@
+
 using System.Net;
 using System.Net.Http.Json;
 using Xunit;
@@ -14,16 +15,25 @@ namespace Backend.IntegrationTests;
 public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
 {
     private readonly CilpFactory _f;
-    public PlanificacionOrdenesTests(CilpFactory f) { _f = f; BaseDatos.Restablecer(); }
 
-    // ───────────── Alta con y sin puesto o tanque ─────────────
+    public PlanificacionOrdenesTests(CilpFactory f)
+    {
+        _f = f;
+        BaseDatos.Restablecer();
+    }
+
+    // ───────────────────── Alta con y sin puesto o tanque ─────────────────────
+
     [Fact]
     public async Task Una_descarga_sin_tanque_de_destino_se_rechaza()
     {
         var c = await Api.ComoAdmin(_f);
         var dto = await Ordenes.Dto(c);
         dto["id_Tanque"] = null;
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Alta(c, dto)).StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await Ordenes.Alta(c, dto)).StatusCode);
     }
 
     [Fact]
@@ -32,7 +42,10 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
         var c = await Api.ComoAdmin(_f);
         var dto = await Ordenes.Dto(c);
         dto["id_Tanque"] = 999_999;
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Alta(c, dto)).StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await Ordenes.Alta(c, dto)).StatusCode);
     }
 
     [Theory]
@@ -43,20 +56,77 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
         var c = await Api.ComoAdmin(_f);
         var dto = await Ordenes.Dto(c);
         dto["id_PuestoExpedicionRecepcion"] = puesto;
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Alta(c, dto)).StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await Ordenes.Alta(c, dto)).StatusCode);
+    }
+
+    [Fact]
+    public async Task La_orden_exige_un_producto_existente()
+    {
+        var c = await Api.ComoAdmin(_f);
+        var dto = await Ordenes.Dto(c);
+        dto["id_Producto"] = 999_999;
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await Ordenes.Alta(c, dto)).StatusCode);
     }
 
     [Theory]
     [InlineData("id_Vehiculo")]
     [InlineData("id_Conductor")]
-    [InlineData("id_Producto")]
     [InlineData("id_RazonSocialTransportista")]
-    public async Task La_orden_exige_vehiculo_conductor_producto_y_transportista_existentes(string campo)
+    public async Task La_orden_de_transporte_exige_vehiculo_conductor_y_transportista_existentes(
+        string campo)
     {
         var c = await Api.ComoAdmin(_f);
-        var dto = await Ordenes.Dto(c);
+
+        // Primero se crea una orden comercial válida.
+        var dtoComercial = await Ordenes.Dto(c);
+        var respuestaComercial = await Ordenes.Alta(c, dtoComercial);
+
+        Assert.Equal(
+            HttpStatusCode.Created,
+            respuestaComercial.StatusCode);
+
+        var idDetalle = await IdDetalleDe(respuestaComercial);
+
+        Assert.True(idDetalle > 0);
+
+        // Se prepara el DTO específico que recibe OrdenesTransporteController.
+        var dtoTransporte = new
+        {
+            id_OrdenDetalle = idDetalle,
+            id_RazonSocialTransportista =
+                Convert.ToInt32(dtoComercial["id_RazonSocialTransportista"]),
+            id_Vehiculo =
+                Convert.ToInt32(dtoComercial["id_Vehiculo"]),
+            id_Conductor =
+                Convert.ToInt32(dtoComercial["id_Conductor"]),
+            cantidad = Convert.ToDecimal(dtoComercial["cantidad"]),
+            fecha = DateTime.Today.AddDays(2)
+        };
+
+        // Se modifica únicamente el campo que se está probando.
+        var dto = new Dictionary<string, object?>
+        {
+            ["id_OrdenDetalle"] = dtoTransporte.id_OrdenDetalle,
+            ["id_RazonSocialTransportista"] = dtoTransporte.id_RazonSocialTransportista,
+            ["id_Vehiculo"] = dtoTransporte.id_Vehiculo,
+            ["id_Conductor"] = dtoTransporte.id_Conductor,
+            ["cantidad"] = dtoTransporte.cantidad,
+            ["fecha"] = dtoTransporte.fecha
+        };
+
         dto[campo] = 999_999;
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Alta(c, dto)).StatusCode);
+
+        var respuesta = await c.PostAsJsonAsync(
+            "/api/OrdenesTransporte",
+            dto);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
     }
 
     [Theory]
@@ -67,7 +137,10 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
         var c = await Api.ComoAdmin(_f);
         var dto = await Ordenes.Dto(c);
         dto["nroRemito"] = remito;
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Alta(c, dto)).StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await Ordenes.Alta(c, dto)).StatusCode);
     }
 
     [Fact]
@@ -75,45 +148,64 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
     {
         var c = await Api.ComoAdmin(_f);
         var r = await Ordenes.Alta(c, await Ordenes.Dto(c));
+
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
-        Assert.True(await IdDe(r) > 0);
+        Assert.True(await IdDetalleDe(r) > 0);
     }
 
-    // ───────────── Capacidad de tanques y recálculo de reservas ─────────────
+    // ───────────────────── Capacidad de tanques y recálculo de reservas ─────────────────────
+
     [Fact]
     public async Task La_reserva_en_el_tanque_es_proporcional_a_la_cantidad()
     {
         var c = await Api.ComoAdmin(_f);
         var base0 = await VolumenOcupado(c, "TK-101");
+
         await Ordenes.AltaOk(c, cantidad: 1_000m);
         var con1 = await VolumenOcupado(c, "TK-101");
+
         await Ordenes.AltaOk(c, cantidad: 2_000m);
         var con2 = await VolumenOcupado(c, "TK-101");
 
         var unidad = con1 - base0;
-        Assert.InRange(con2 - con1, 2 * unidad - 0.1m, 2 * unidad + 0.1m);
+
+        Assert.InRange(
+            con2 - con1,
+            2 * unidad - 0.1m,
+            2 * unidad + 0.1m);
     }
 
     [Fact]
     public async Task Reducir_la_cantidad_de_una_orden_abierta_reduce_la_reserva()
     {
         var c = await Api.ComoAdmin(_f);
-        var (_, idDetalle, remito) = await Ordenes.AltaCompletaOk(c, cantidad: 2_000m);
+        var (_, idDetalle, remito) =
+            await Ordenes.AltaCompletaOk(c, cantidad: 2_000m);
+
         var antes = await VolumenOcupado(c, "TK-101");
 
-        var r = await c.PutAsJsonAsync($"/api/Ordenes/{idDetalle}", await Ordenes.Dto(c, cantidad: 1_000m, remito: remito));
+        var r = await c.PutAsJsonAsync(
+            $"/api/Ordenes/{idDetalle}",
+            await Ordenes.Dto(c, cantidad: 1_000m, remito: remito));
+
         Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
         Assert.True(await VolumenOcupado(c, "TK-101") < antes);
     }
 
-    // ───────────── Modificación de órdenes anuladas, cerradas y en ejecución ─────────────
+    // ───────────────────── Modificación de órdenes anuladas, cerradas y en ejecución ─────────────────────
+
     [Fact]
     public async Task Una_orden_anulada_no_se_puede_modificar()
     {
         var c = await Api.ComoAdmin(_f);
         var (_, idDetalle, remito) = await Ordenes.AltaCompletaOk(c);
+
         await Ordenes.Cancelar(c, idDetalle);
-        var r = await c.PutAsJsonAsync($"/api/Ordenes/{idDetalle}", await Ordenes.Dto(c, remito: remito));
+
+        var r = await c.PutAsJsonAsync(
+            $"/api/Ordenes/{idDetalle}",
+            await Ordenes.Dto(c, remito: remito));
+
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
     }
 
@@ -121,8 +213,15 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
     public async Task Una_orden_cerrada_no_se_puede_replanificar()
     {
         var c = await Api.ComoAdmin(_f);
-        var id = await IdPor(c, "/api/OrdenesTransporte", "2026001", "id_OrdenTransporte");
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Replanificar(c, id, "Prueba")).StatusCode);
+        var id = await IdPor(
+            c,
+            "/api/OrdenesTransporte",
+            "2026001",
+            "id_OrdenTransporte");
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await Ordenes.Replanificar(c, id, "Prueba")).StatusCode);
     }
 
     [Fact]
@@ -130,25 +229,40 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
     {
         var c = await Api.ComoAdmin(_f);
         var (idOt, idDetalle, _) = await Ordenes.AltaCompletaOk(c);
+
         await Ordenes.Cancelar(c, idDetalle);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Replanificar(c, idOt, "Prueba")).StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await Ordenes.Replanificar(c, idOt, "Prueba")).StatusCode);
     }
 
     [Fact]
     public async Task Una_orden_en_ejecucion_no_se_puede_replanificar()
     {
         var c = await Api.ComoAdmin(_f);
-        var id = await IdPor(c, "/api/OrdenesTransporte", "2026006", "id_OrdenTransporte");
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Replanificar(c, id, "Prueba")).StatusCode);
+        var id = await IdPor(
+            c,
+            "/api/OrdenesTransporte",
+            "2026006",
+            "id_OrdenTransporte");
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await Ordenes.Replanificar(c, id, "Prueba")).StatusCode);
     }
 
-    // ───────────── Replanificación ─────────────
+    // ───────────────────── Replanificación ─────────────────────
+
     [Fact]
     public async Task El_motivo_de_replanificacion_admite_hasta_500_caracteres()
     {
         var c = await Api.ComoAdmin(_f);
         var (id, _) = await Ordenes.AltaOk(c);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Replanificar(c, id, new string('x', 501))).StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await Ordenes.Replanificar(c, id, new string('x', 501))).StatusCode);
     }
 
     [Fact]
@@ -156,7 +270,9 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
     {
         var c = await Api.ComoAdmin(_f);
         var (id, _) = await Ordenes.AltaOk(c);
+
         var r = await Ordenes.Replanificar(c, id, new string('x', 500));
+
         Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
     }
 
@@ -164,7 +280,10 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
     public async Task Replanificar_una_orden_inexistente_responde_404()
     {
         var c = await Api.ComoAdmin(_f);
-        Assert.Equal(HttpStatusCode.NotFound, (await Ordenes.Replanificar(c, 999_999_999, "Prueba")).StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await Ordenes.Replanificar(c, 999_999_999, "Prueba")).StatusCode);
     }
 
     [Theory]
@@ -174,15 +293,22 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
     {
         var c = await Api.ComoAdmin(_f);
         var (id, _) = await Ordenes.AltaOk(c);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Replanificar(c, id, motivo)).StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await Ordenes.Replanificar(c, id, motivo)).StatusCode);
     }
 
-    // ───────────── Cancelación ─────────────
+    // ───────────────────── Cancelación ─────────────────────
+
     [Fact]
     public async Task Cancelar_una_orden_inexistente_responde_404()
     {
         var c = await Api.ComoAdmin(_f);
-        Assert.Equal(HttpStatusCode.NotFound, (await Ordenes.Cancelar(c, 999_999_999)).StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await Ordenes.Cancelar(c, 999_999_999)).StatusCode);
     }
 
     [Fact]
@@ -190,7 +316,10 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
     {
         var c = await Api.ComoAdmin(_f);
         var (_, idDetalle, _) = await Ordenes.AltaCompletaOk(c);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Cancelar(c, idDetalle, new string('x', 5_001))).StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await Ordenes.Cancelar(c, idDetalle, new string('x', 5_001))).StatusCode);
     }
 
     [Theory]
@@ -200,24 +329,37 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
     {
         var c = await Api.ComoAdmin(_f);
         var (_, idDetalle, _) = await Ordenes.AltaCompletaOk(c);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Cancelar(c, idDetalle, motivo)).StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await Ordenes.Cancelar(c, idDetalle, motivo)).StatusCode);
     }
 
     [Fact]
     public async Task Dar_de_baja_una_orden_inexistente_responde_404()
     {
         var c = await Api.ComoAdmin(_f);
-        Assert.Equal(HttpStatusCode.NotFound, (await c.DeleteAsync("/api/OrdenesTransporte/999999999")).StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await c.DeleteAsync("/api/OrdenesTransporte/999999999")).StatusCode);
     }
 
-    // ───────────── Pendientes de pesaje ─────────────
+    // ───────────────────── Pendientes de pesaje ─────────────────────
+
     [Fact]
     public async Task Una_orden_recien_creada_figura_entre_los_pendientes_de_pesaje()
     {
         var c = await Api.ComoOperador(_f);
         var admin = await Api.ComoAdmin(_f);
         var (_, remito) = await Ordenes.AltaOk(admin);
-        Assert.True(await IdPor(c, "/api/Planificaciones/pendientes", remito.ToString(), "id_Planificacion") > 0);
+
+        Assert.True(
+            await IdPor(
+                c,
+                "/api/Planificaciones/pendientes",
+                remito.ToString(),
+                "id_Planificacion") > 0);
     }
 
     [Fact]
@@ -226,9 +368,22 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
         var c = await Api.ComoOperador(_f);
         var admin = await Api.ComoAdmin(_f);
         var (_, idDetalle, remito) = await Ordenes.AltaCompletaOk(admin);
-        Assert.True(await IdPor(c, "/api/Planificaciones/pendientes", remito.ToString(), "id_Planificacion") > 0);   // antes figuraba
+
+        Assert.True(
+            await IdPor(
+                c,
+                "/api/Planificaciones/pendientes",
+                remito.ToString(),
+                "id_Planificacion") > 0);
+
         await Ordenes.Cancelar(admin, idDetalle);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => IdPor(c, "/api/Planificaciones/pendientes", remito.ToString(), "id_Planificacion"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => IdPor(
+                c,
+                "/api/Planificaciones/pendientes",
+                remito.ToString(),
+                "id_Planificacion"));
     }
 
     [Fact]
@@ -237,7 +392,15 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
         var c = await Api.ComoOperador(_f);
         var admin = await Api.ComoAdmin(_f);
         var (id, remito) = await Ordenes.AltaOk(admin);
-        Assert.True((await Ordenes.Replanificar(admin, id, "Camión demorado")).IsSuccessStatusCode);
-        Assert.True(await IdPor(c, "/api/Planificaciones/pendientes", remito.ToString(), "id_Planificacion") > 0);
+
+        Assert.True(
+            (await Ordenes.Replanificar(admin, id, "Camión demorado")).IsSuccessStatusCode);
+
+        Assert.True(
+            await IdPor(
+                c,
+                "/api/Planificaciones/pendientes",
+                remito.ToString(),
+                "id_Planificacion") > 0);
     }
 }

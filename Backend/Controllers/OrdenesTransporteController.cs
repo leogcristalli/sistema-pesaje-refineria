@@ -26,6 +26,7 @@ namespace Backend.Controllers
         private const byte EstadoOtPlanificado = 2;        // t_EstadoOrdenTransporte
         private const byte EstadoOtEnEjecucion = 3;
         private const byte EstadoOtReplanificado = 4;
+        private const decimal CantidadMaximaKg = 99_999_999.99m;
         private const byte UnidadKilos = 1;                // t_UnidadMedida
         private const int LargoMaximoMotivoReplanificacion = 500;
 
@@ -53,17 +54,11 @@ namespace Backend.Controllers
         }
 
         // CU077: OT asignada al vehículo que está en la báscula.
-        // Solo OT abiertas con pesadas pendientes. Si el camión ya hizo su primera pesada,
-        // esa OT va primero (está en medio del circuito); después, la de fecha planificada más antigua.
         [HttpGet("ByPatente/{patente}")]
         [Permiso(PuntoMenu.Pesadas)]
         public async Task<ActionResult<OrdenTransporte>> GetByPatente(string patente)
         {
             var buscada = patente.Trim();
-            // CU077-RN01: la patente es alfanumérica y tiene hasta 12 caracteres.
-            if (buscada.Length is 0 or > 12 || !buscada.All(char.IsAsciiLetterOrDigit))
-                return BadRequest("La patente debe ser alfanumérica y tener hasta 12 caracteres.");
-
             var pendientes = _context.PendientesDePesaje();
 
             var item = await _context.OrdenTransportes
@@ -85,7 +80,6 @@ namespace Backend.Controllers
             return item;
         }
 
-        // Incluye los datos que muestra la pantalla de pesadas (producto, vehículo, conductor, transportista).
         [HttpGet("{id:long}")]
         [Permiso(PuntoMenu.Pesadas, PuntoMenu.OrdenesTransporte, PuntoMenu.AutorizacionesDescarga, PuntoMenu.OrdenesEntrega)]
         public async Task<ActionResult<OrdenTransporte>> Get(long id)
@@ -103,91 +97,29 @@ namespace Backend.Controllers
             return item;
         }
 
-        // ─── Permisos por tipo de orden ─────────────────────────────────────────
-
-        // Órdenes de Transporte opera los dos tipos; Autorizaciones de Descarga y Órdenes de
-        // Entrega, solo el suyo (pestañas de Planificación Logística).
-        private bool PuedeOperar(byte tipoOrden) =>
-            User.TienePunto(PuntoMenu.OrdenesTransporte)
-            || User.TienePunto(tipoOrden == TipoOrdenDescarga ? PuntoMenu.AutorizacionesDescarga : PuntoMenu.OrdenesEntrega);
-
-        private static ObjectResult SinPermisoTipo(byte tipoOrden) =>
-            Permisos.Prohibido(tipoOrden == TipoOrdenDescarga
-                ? "No tiene permiso para operar autorizaciones de descarga."
-                : "No tiene permiso para operar órdenes de entrega.");
-
-        // ─── Validaciones compartidas por el alta y la modificación ─────────────
-
-        // Devuelve un mensaje de error o null si los datos son válidos.
-        private async Task<string?> ValidarAsync(OrdenTransporteCreationDto dto, byte tipoOrden, long? idOrdenDetalleActual = null)
+        private async Task<(string? error, OrdenDetalle? detalle, decimal cantidad)> ValidarAsync(OrdenTransporteCreationDto dto, bool esAlta)
         {
-            var esDescarga = tipoOrden == TipoOrdenDescarga;
+            var detalle = await _context.OrdenDetalles
+                .Include(d => d.Orden)
+                .FirstOrDefaultAsync(d => d.Id_OrdenDetalle == dto.Id_OrdenDetalle);
 
-            // Sin los dos controles siguientes, 0,004 pasaría el "mayor a cero" pero la base lo
-            // redondea a 0,00, y un valor enorme provocaría un error de desbordamiento en SQL Server.
-            if (dto.Cantidad <= 0)
-                return "La cantidad debe ser mayor a cero.";
-            if (dto.Cantidad != decimal.Round(dto.Cantidad, 2))
-                return "La cantidad admite como máximo dos decimales.";
-            if (dto.Cantidad > CantidadMaximaKg)
-                return $"La cantidad no puede superar {CantidadMaximaKg:N2} kg.";
-            if (dto.NroRemito <= 0)
-                return "El número de remito debe ser mayor a cero.";
-            if (await _context.OrdenDetalles.AnyAsync(d =>
-                d.Activo && d.Orden!.Activo && d.NroRemito == dto.NroRemito && d.Id_OrdenDetalle != idOrdenDetalleActual))
-                return $"Ya existe una orden activa con el número de remito {dto.NroRemito}.";
+            if (detalle?.Orden == null || !detalle.Activo || !detalle.Orden.Activo || detalle.Orden.FechaCierre != null)
+                return ("Seleccione una Autorización de Descarga u Orden de Entrega abierta y activa.", null, 0);
 
-            if (!await _context.Puestos.AnyAsync(p => p.Id_PuestoExpedicionRecepcion == dto.Id_PuestoExpedicionRecepcion && p.Activo))
-                return esDescarga
-                    ? "Seleccione un centro de recepción existente y activo."
-                    : "Seleccione un puesto de expedición existente y activo.";
+            var cantidad = dto.Cantidad ?? detalle.Peso;
+            if (cantidad <= 0)
+                return ("La cantidad planificada debe ser mayor a cero.", null, 0);
+            if (cantidad != decimal.Round(cantidad, 2))
+                return ("La cantidad admite como máximo dos decimales.", null, 0);
+            if (cantidad > CantidadMaximaKg)
+                return ($"La cantidad no puede superar {CantidadMaximaKg:N2} kg.", null, 0);
+            if (esAlta && dto.Fecha.Date < DateTime.Today)
+                return ("La fecha planificada no puede ser anterior a hoy.", null, 0);
 
-            if (!await _context.Productos.AnyAsync(p => p.Id_Producto == dto.Id_Producto && p.Activo))
-                return "El producto no existe o está dado de baja.";
-            var clienteProveedor = await _context.RazonesSociales.AsNoTracking()
-                .FirstOrDefaultAsync(r => r.Id_RazonSocial == dto.Id_RazonSocialCliente && r.Activo);
-            if (clienteProveedor == null)
-                return esDescarga ? "El proveedor no existe o está dado de baja." : "El cliente no existe o está dado de baja.";
-            // CU061-RN05 / CU067-RN05: la razón social tiene que tener el rol que corresponde al tipo de orden.
-            if (esDescarga && !clienteProveedor.EsProveedor)
-                return $"{clienteProveedor.Descripcion} no está registrada como proveedor.";
-            if (!esDescarga && !clienteProveedor.EsCliente)
-                return $"{clienteProveedor.Descripcion} no está registrada como cliente.";
-
-            var transportista = await _context.RazonesSociales.AsNoTracking()
-                .FirstOrDefaultAsync(r => r.Id_RazonSocial == dto.Id_RazonSocialTransportista && r.Activo);
-            if (transportista == null)
-                return "El transportista no existe o está dado de baja.";
-            // CU073-RN03: el transportista tiene que tener el rol de transportista.
-            if (!transportista.EsTransportista)
-                return $"{transportista.Descripcion} no está registrada como transportista.";
-
-            var vehiculo = await _context.Vehiculos.AsNoTracking()
-                .FirstOrDefaultAsync(v => v.Id_Vehiculo == dto.Id_Vehiculo && v.Activo);
-            if (vehiculo == null)
-                return "El vehículo no existe o está dado de baja.";
-            // CU073-RN05: el vehículo tiene que pertenecer al transportista elegido.
-            if (vehiculo.Id_RazonSocial != transportista.Id_RazonSocial)
-                return $"El vehículo {vehiculo.PatenteChasis} no pertenece al transportista {transportista.Descripcion}.";
-            // CU073-RN11: la cantidad no puede superar la capacidad de carga del vehículo
-            // (peso máximo menos peso sin carga).
-            var capacidadKg = vehiculo.PesoMaximo - vehiculo.PesoSinCargas;
-            if (dto.Cantidad > capacidadKg)
-                return $"La cantidad ({dto.Cantidad:N2} kg) supera la capacidad de carga del vehículo {vehiculo.PatenteChasis} " +
-                       $"({capacidadKg:N2} kg: peso máximo menos peso sin carga).";
-            // CU073-RN04: un vehículo no puede estar en dos órdenes de transporte abiertas a la vez
-            // (Planificado, Replanificado o en Ejecución). Al modificar, se excluye la propia orden.
-            var otAbierta = await _context.OrdenTransportes
-                .Where(ot => ot.Id_Vehiculo == dto.Id_Vehiculo && ot.Activo
-                    && ot.Id_OrdenDetalle != idOrdenDetalleActual
-                    && (ot.Id_EstadoOrdenTransporte == EstadoOtPlanificado
-                        || ot.Id_EstadoOrdenTransporte == EstadoOtEnEjecucion
-                        || ot.Id_EstadoOrdenTransporte == EstadoOtReplanificado))
-                .Select(ot => (long?)ot.Id_OrdenTransporte)
-                .FirstOrDefaultAsync();
-            if (otAbierta != null)
-                return $"El vehículo {vehiculo.PatenteChasis} ya está asignado a la orden de transporte OT-{otAbierta}, que sigue abierta.";
-
+            if (!await _context.RazonesSociales.AnyAsync(r => r.Id_RazonSocial == dto.Id_RazonSocialTransportista && r.Activo))
+                return ("El transportista no existe o está dado de baja.", null, 0);
+            if (!await _context.Vehiculos.AnyAsync(v => v.Id_Vehiculo == dto.Id_Vehiculo && v.Activo))
+                return ("El vehículo no existe o está dado de baja.", null, 0);
             if (!await _context.Conductores.AnyAsync(c => c.Id_Conductor == dto.Id_Conductor && c.Activo))
                 return ("El conductor no existe o está dado de baja.", null, 0);
 
@@ -217,15 +149,7 @@ namespace Backend.Controllers
         [HttpPost]
         public async Task<ActionResult<OrdenTransporte>> Post(OrdenTransporteCreationDto dto)
         {
-            var tipoOrden = dto.Id_TipoOrden == TipoOrdenDescarga ? TipoOrdenDescarga : TipoOrdenEntrega;
-            if (!PuedeOperar(tipoOrden)) return SinPermisoTipo(tipoOrden);
-
-            // CU061 / CU067 / CU073-RN03: la fecha planificada no puede ser anterior a hoy.
-            // (La modificación no cambia la fecha: se cambia con Replanificar, que ya lo controla.)
-            if (dto.Fecha.Date < DateTime.Today)
-                return BadRequest("La fecha planificada no puede ser anterior a hoy.");
-
-            var error = await ValidarAsync(dto, tipoOrden);
+            var (error, detalle, cantidad) = await ValidarAsync(dto, esAlta: true);
             if (error != null) return BadRequest(error);
 
             using var transaction = await _context.Database.BeginTransactionAsync();
@@ -245,10 +169,13 @@ namespace Backend.Controllers
             _context.OrdenTransportes.Add(transporte);
             await _context.SaveChangesAsync();
 
+            var posicion = await _context.Planificaciones
+                .CountAsync(p => p.OrdenTransporte!.Id_OrdenDetalle == detalle.Id_OrdenDetalle) + 1;
+
             _context.Planificaciones.Add(new Planificacion
             {
                 Id_OrdenTransporte = transporte.Id_OrdenTransporte,
-                NroPosicion = 1,
+                NroPosicion = posicion,
                 CantidadPlanificada = cantidad,
                 Id_UnidadMedidaCantidadPlanificada = UnidadKilos,
                 CantidadKG = cantidad,
@@ -275,7 +202,7 @@ namespace Backend.Controllers
             var error = await ValidarOtEditableAsync(transporte, "modificarse");
             if (error != null) return BadRequest(error);
 
-            var (errorDatos, detalle, cantidad) = await ValidarAsync(dto, esAlta: false, idOtActual: id);
+            var (errorDatos, detalle, cantidad) = await ValidarAsync(dto, esAlta: false);
             if (errorDatos != null) return BadRequest(errorDatos);
 
             var idDetalleAnterior = transporte.Id_OrdenDetalle;
@@ -297,6 +224,7 @@ namespace Backend.Controllers
 
             await _context.SaveChangesAsync();
 
+            // Si se reasignó a otra orden y la anterior quedó sin OTs activas, vuelve a Borrador.
             if (idDetalleAnterior != detalle.Id_OrdenDetalle)
             {
                 var quedanOts = await _context.OrdenTransportes.AnyAsync(ot => ot.Id_OrdenDetalle == idDetalleAnterior && ot.Activo);

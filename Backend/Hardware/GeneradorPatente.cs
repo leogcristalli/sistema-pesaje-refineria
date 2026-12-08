@@ -1,11 +1,12 @@
+
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using System.Text.RegularExpressions;
 
 namespace Backend.Hardware
 {
     /// <summary>
-    /// Genera una imagen sintética legible por OCR de una patente argentina (Mercosur o anterior)
-    /// cuando se registra o modifica un vehículo en modo Imagen.
+    /// Genera imágenes sintéticas de patentes para pruebas de reconocimiento OCR.
     /// </summary>
     public static class GeneradorPatente
     {
@@ -50,32 +51,126 @@ namespace Backend.Hardware
             [' '] = new[] { "00000", "00000", "00000", "00000", "00000", "00000", "00000" },
         };
 
-        private static readonly string[] Extensiones = { ".jpg", ".jpeg", ".png", ".bmp", ".webp" };
+        private static readonly string[] Extensiones =
+            { ".jpg", ".jpeg", ".png", ".bmp", ".webp" };
+
+        private static readonly string[] FormatosPatente =
+        {
+            // Argentina: formato anterior y Mercosur.
+            @"^[A-Z]{3}[0-9]{3}$",
+            @"^[A-Z]{2}[0-9]{3}[A-Z]{2}$",
+            @"^[A-Z][0-9]{3}[A-Z]{3}$",
+
+            // Brasil: formato anterior y Mercosur.
+            @"^[A-Z]{3}[0-9]{4}$",
+            @"^[A-Z]{3}[0-9][A-Z][0-9]{2}$",
+
+            // Paraguay: formatos contemplados.
+            @"^[0-9]{4}[A-Z]{3}$",
+            @"^[A-Z]{4}[0-9]{3}$",
+
+            // Uruguay.
+            @"^[A-Z]{3}[0-9]{4}$",
+
+            // Matrículas especiales y antiguas contempladas.
+            @"^H[0-9]{5}$",
+            @"^[0-9]{6}$",
+            @"^[0-9]{5}A$",
+            @"^H[A-Z]{2}[0-9]{3}$"
+        };
 
         /// <summary>
-        /// Verifica que todas las patentes indicadas tengan una imagen en la carpeta;
-        /// si alguna no tiene archivo, genera su chapa sintética.
+        /// Comprueba si una patente tiene un formato admitido.
         /// </summary>
-        public static void AsegurarTodas(IEnumerable<string> patentes, string carpeta)
+        public static bool EsPatenteValida(string? patente)
+        {
+            if (string.IsNullOrWhiteSpace(patente))
+                return false;
+
+            var normalizada = Patentes.Normalizar(patente);
+
+            return FormatosPatente.Any(formato =>
+                Regex.IsMatch(normalizada, formato));
+        }
+
+        /// <summary>
+        /// Sincroniza las imágenes de patentes con los vehículos activos.
+        /// </summary>
+        public static void AsegurarTodas(
+            IEnumerable<string> patentes,
+            string carpeta)
         {
             Directory.CreateDirectory(carpeta);
-            var existentes = Directory.EnumerateFiles(carpeta)
-                .Where(f => Extensiones.Contains(Path.GetExtension(f).ToLowerInvariant()))
-                .Select(f => Path.GetFileNameWithoutExtension(f)!)
-                .ToList();
 
-            foreach (var patente in patentes.Select(Patentes.Normalizar).Where(p => p.Length > 0).Distinct())
+            var patentesActivas = patentes
+                .Select(Patentes.Normalizar)
+                .Where(EsPatenteValida)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            // Eliminar imágenes de patentes que ya no están activas.
+            foreach (var archivo in Directory.EnumerateFiles(carpeta))
             {
-                if (existentes.Any(nombre => nombre.Contains(patente, StringComparison.OrdinalIgnoreCase)))
+                var extension = Path.GetExtension(archivo).ToLowerInvariant();
+
+                if (!Extensiones.Contains(extension))
                     continue;
-                GuardarImagen(patente, Path.Combine(carpeta, $"{patente}.png"));
+
+                var nombre = Patentes.Normalizar(
+                    Path.GetFileNameWithoutExtension(archivo));
+
+                if (!EsNombreDePatente(nombre))
+                    continue;
+
+                if (!patentesActivas.Contains(nombre))
+                    File.Delete(archivo);
+            }
+
+            // Regenerar las imágenes de las patentes activas.
+            foreach (var patente in patentesActivas)
+            {
+                var rutaImagen = Path.Combine(carpeta, $"{patente}.png");
+
+                foreach (var extension in Extensiones)
+                {
+                    var rutaAnterior = Path.Combine(
+                        carpeta,
+                        $"{patente}{extension}");
+
+                    if (File.Exists(rutaAnterior) &&
+                        !rutaAnterior.Equals(
+                            rutaImagen,
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        File.Delete(rutaAnterior);
+                    }
+                }
+
+                GuardarImagen(patente, rutaImagen);
             }
         }
 
-        public static void GuardarImagen(string patente, string rutaArchivo)
+        private static bool EsNombreDePatente(string patente)
         {
+            return EsPatenteValida(patente);
+        }
+
+        /// <summary>
+        /// Genera una imagen sintética de una patente válida.
+        /// </summary>
+        public static void GuardarImagen(
+            string patente,
+            string rutaArchivo)
+        {
+            if (!EsPatenteValida(patente))
+            {
+                throw new ArgumentException(
+                    $"No se puede generar una imagen para la patente '{patente}': formato inválido.",
+                    nameof(patente));
+            }
+
             var texto = FormatearParaChapa(patente);
-            const int escala = 12;          // 5*12 = 60px ancho, 7*12 = 84px alto por carácter
+
+            const int escala = 12;
             const int anchoChar = 5 * escala;
             const int altoChar = 7 * escala;
             const int sep = 16;
@@ -87,49 +182,104 @@ namespace Backend.Hardware
             var azul = new Rgb24(25, 65, 145);
             var gris = new Rgb24(45, 45, 45);
 
-            using var img = new Image<Rgb24>(anchoTotal, altoTotal, gris);
+            using var img = new Image<Rgb24>(
+                anchoTotal,
+                altoTotal,
+                gris);
 
-            // Chapa blanca centrada (700 x 220) con franja superior azul estilo Mercosur.
-            const int chapaX = 50, chapaY = 50, chapaW = 700, chapaH = 220, franjaH = 38;
-            PintarRectangulo(img, chapaX, chapaY, chapaW, chapaH, blanco);
-            PintarRectangulo(img, chapaX, chapaY, chapaW, franjaH, azul);
+            const int chapaX = 50;
+            const int chapaY = 50;
+            const int chapaW = 700;
+            const int chapaH = 220;
+            const int franjaH = 38;
 
-            var anchoTexto = texto.Length * anchoChar + (texto.Length - 1) * sep;
-            var inicioX = chapaX + (chapaW - anchoTexto) / 2;
-            var inicioY = chapaY + franjaH + (chapaH - franjaH - altoChar) / 2;
+            PintarRectangulo(
+                img, chapaX, chapaY, chapaW, chapaH, blanco);
+
+            PintarRectangulo(
+                img, chapaX, chapaY, chapaW, franjaH, azul);
+
+            var anchoTexto =
+                texto.Length * anchoChar +
+                (texto.Length - 1) * sep;
+
+            var inicioX =
+                chapaX + (chapaW - anchoTexto) / 2;
+
+            var inicioY =
+                chapaY + franjaH +
+                (chapaH - franjaH - altoChar) / 2;
 
             for (var i = 0; i < texto.Length; i++)
             {
                 var ch = texto[i];
-                if (!Fuente.TryGetValue(ch, out var matriz)) continue;
+
+                if (!Fuente.TryGetValue(ch, out var matriz))
+                    continue;
+
                 var baseX = inicioX + i * (anchoChar + sep);
+
                 for (var r = 0; r < 7; r++)
                 {
                     for (var c = 0; c < 5; c++)
                     {
                         if (matriz[r][c] == '1')
-                            PintarRectangulo(img, baseX + c * escala, inicioY + r * escala, escala, escala, negro);
+                        {
+                            PintarRectangulo(
+                                img,
+                                baseX + c * escala,
+                                inicioY + r * escala,
+                                escala,
+                                escala,
+                                negro);
+                        }
                     }
                 }
             }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(rutaArchivo)!);
+            var directorio = Path.GetDirectoryName(rutaArchivo);
+
+            if (!string.IsNullOrWhiteSpace(directorio))
+                Directory.CreateDirectory(directorio);
+
             img.SaveAsPng(rutaArchivo);
         }
 
         private static string FormatearParaChapa(string patente)
         {
             var p = Patentes.Normalizar(patente);
-            if (p.Length == 7) return $"{p[..2]} {p[2..5]} {p[5..]}";
-            if (p.Length == 6) return $"{p[..3]} {p[3..]}";
+
+            // Argentina Mercosur: AB 123 CD.
+            if (Regex.IsMatch(p, @"^[A-Z]{2}[0-9]{3}[A-Z]{2}$"))
+                return $"{p[..2]} {p[2..5]} {p[5..]}";
+
+            // Argentina anterior: ABC 123.
+            if (Regex.IsMatch(p, @"^[A-Z]{3}[0-9]{3}$"))
+                return $"{p[..3]} {p[3..]}";
+
+            // Otros formatos: sin separaciones artificiales.
             return p;
         }
 
-        private static void PintarRectangulo(Image<Rgb24> img, int x, int y, int w, int h, Rgb24 color)
+        private static void PintarRectangulo(
+            Image<Rgb24> img,
+            int x,
+            int y,
+            int w,
+            int h,
+            Rgb24 color)
         {
-            for (var py = Math.Max(0, y); py < Math.Min(img.Height, y + h); py++)
-                for (var px = Math.Max(0, x); px < Math.Min(img.Width, x + w); px++)
+            for (var py = Math.Max(0, y);
+                 py < Math.Min(img.Height, y + h);
+                 py++)
+            {
+                for (var px = Math.Max(0, x);
+                     px < Math.Min(img.Width, x + w);
+                     px++)
+                {
                     img[px, py] = color;
+                }
+            }
         }
     }
 }

@@ -1,3 +1,4 @@
+
 using System.Text;
 using Backend.Auth;
 using Backend.Data;
@@ -46,6 +47,7 @@ else if (modoHardware.Equals("Imagen", StringComparison.OrdinalIgnoreCase))
         servicios.GetRequiredService<ILogger<ImagenDeviceConnector>>()));
 else
     throw new InvalidOperationException("Hardware:Modo = \"" + modoHardware + "\" no tiene un conector registrado. Use \"Simulado\" o \"Imagen\".");
+
 builder.Services.AddSingleton<RegistroLecturas>();
 
 // Doble factor de autenticación (TOTP): cifrado del secreto y límite de intentos (ver AuthController).
@@ -77,7 +79,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 // Los permisos por pantalla los controla [Permiso] en cada controller.
 builder.Services.AddAuthorization(options =>
 {
-    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
 });
 
 builder.Services.AddControllers();
@@ -98,16 +102,33 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Sincronización de imágenes de patentes al iniciar el backend.
 if (modoHardware.Equals("Imagen", StringComparison.OrdinalIgnoreCase))
 {
     using var scope = app.Services.CreateScope();
+
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    var carpetaCamaras = Path.GetFullPath(builder.Configuration["Hardware:Imagen:Carpeta"] ?? "camaras", app.Environment.ContentRootPath);
-    var patentes = db.Vehiculos.AsNoTracking().Where(v => v.Activo).Select(v => v.PatenteChasis).ToList();
+
+    var carpetaCamaras = Path.GetFullPath(
+        builder.Configuration["Hardware:Imagen:Carpeta"] ?? "camaras",
+        app.Environment.ContentRootPath);
+
+    Directory.CreateDirectory(carpetaCamaras);
+
+    var patentes = await db.Vehiculos
+        .AsNoTracking()
+        .Where(v => v.Activo && !string.IsNullOrWhiteSpace(v.PatenteChasis))
+        .Select(v => v.PatenteChasis.Trim().ToUpper())
+        .Distinct()
+        .ToListAsync();
+
+    // Verifica y genera las imágenes correspondientes a las patentes actuales.
     GeneradorPatente.AsegurarTodas(patentes, carpetaCamaras);
+
+    Console.WriteLine(
+        $"[Patentes] Sincronización completada. Imágenes verificadas: {patentes.Count}.");
 }
 
-// El esquema y los datos de sistema los crea la publicación del proyecto Database (ver CLAUDE.md).
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())

@@ -1,3 +1,4 @@
+
 using System.Collections.Concurrent;
 using System.Text;
 using Backend.Models;
@@ -13,7 +14,7 @@ namespace Backend.Hardware
         private static readonly string[] Extensiones = { ".jpg", ".jpeg", ".png", ".bmp", ".webp" };
         private const int GridW = 16;
         private const int GridH = 20;
-        private const decimal ConfianzaMinimaOCR = 55m;
+        private const decimal ConfianzaMinimaOCR = 45m;
 
         private static readonly Dictionary<char, string[]> Plantillas = CrearPlantillas();
 
@@ -24,11 +25,7 @@ namespace Backend.Hardware
         private readonly object _candado = new();
         private TesseractEngine? _motor;
 
-        // Resultado del OCR por captura (archivo + tamaño + fecha): cada imagen se lee una sola vez
-        // mientras no cambie, así recorrer todas las capturas solo cuesta la primera vez.
         private readonly ConcurrentDictionary<string, (string? Patente, decimal Confianza)> _cacheLecturas = new();
-
-        // Última captura elegida a mano en la lista (queda en memoria): "Última captura" vuelve a ella.
         private volatile string? _ultimaSeleccion;
 
         public void RecordarSeleccion(string? nombreArchivo)
@@ -124,8 +121,6 @@ namespace Backend.Hardware
                 $"OCR - {dispositivo.Descripcion} ({Path.GetFileName(archivo)})"));
         }
 
-        // Al copiar un archivo en Windows se conserva su fecha de modificación original, y la copia
-        // parecería vieja: por eso se toma la mayor entre la fecha de creación y la de modificación.
         private static DateTime FechaCaptura(string archivo) =>
             new[]
             {
@@ -141,7 +136,6 @@ namespace Backend.Hardware
                     .OrderByDescending(FechaCaptura)
                     .FirstOrDefault();
 
-        // Lee una captura con caché: el OCR de una misma imagen no se repite mientras el archivo no cambie.
         private (string? Patente, decimal Confianza) LeerConCache(string archivo)
         {
             var info = new FileInfo(archivo);
@@ -151,11 +145,6 @@ namespace Backend.Hardware
             return _cacheLecturas.GetOrAdd(clave, _ => Leer(archivo));
         }
 
-        // "Última captura": la más reciente que corresponde a un camión con una orden pendiente de pesaje.
-        // Recorre TODAS las capturas de la más nueva a la más vieja (hasta maxCapturas) y se queda con la
-        // primera cuya patente se parece a la de alguna orden pendiente. Así, las imágenes de vehículos sin
-        // órdenes (por ejemplo, de prueba) no tapan al camión que realmente está esperando, sin importar
-        // cuántas haya. Gracias al caché, solo la primera vez se lee cada imagen.
         public Task<DeteccionPatente> DetectarUltimaConOrdenPendienteAsync(
             DispositivoDetector dispositivo,
             IReadOnlyCollection<string> patentesPendientes,
@@ -170,8 +159,6 @@ namespace Backend.Hardware
                     nameof(maxCapturas),
                     "La cantidad máxima de capturas debe ser mayor que cero.");
 
-            // Si el usuario eligió antes una captura en la lista, "Última captura" vuelve a ella
-            // mientras su camión siga con una orden pendiente.
             var seleccion = _ultimaSeleccion;
 
             if (!string.IsNullOrWhiteSpace(seleccion))
@@ -208,8 +195,6 @@ namespace Backend.Hardware
                     }
                 }
 
-                // Su camión ya no tiene orden pendiente (o el archivo no está):
-                // se vuelve al criterio habitual.
                 _ultimaSeleccion = null;
             }
 
@@ -269,7 +254,6 @@ namespace Backend.Hardware
 
             var lecturas = new List<(string Patente, decimal Confianza)>();
 
-            // Primer intento: reconocimiento mediante plantillas de glifos.
             foreach (var umbral in new[] { 0.45f, 0.55f, 0.65f })
             {
                 var candidata = LeerPorGlifos(img, umbral);
@@ -299,12 +283,10 @@ namespace Backend.Hardware
                     mejorGlifos.Value.Confianza
                 );
 
-                // Si la confianza es suficiente, aceptar el resultado.
                 if (mejorGlifos.Value.Confianza >= ConfianzaMinimaOCR)
                     return mejorGlifos.Value;
             }
 
-            // Segundo intento: Tesseract.
             _log.LogInformation(
                 "Confianza insuficiente por glifos. Ejecutando Tesseract para {Archivo}.",
                 Path.GetFileName(archivo)
@@ -324,8 +306,6 @@ namespace Backend.Hardware
                     return resultadoTesseract;
             }
 
-            // Si ninguno de los dos métodos ofrece confianza suficiente,
-            // no devolver una patente posiblemente incorrecta.
             _log.LogWarning(
                 "No se pudo reconocer una patente confiable en {Archivo}. " +
                 "Glifos: {ResultadoGlifos}. Tesseract: {ResultadoTesseract}.",
@@ -470,7 +450,7 @@ namespace Backend.Hardware
 
                 for (int i = 0; i + largo <= grillas.Count; i++)
                 {
-                    var sb = new StringBuilder(largo);
+                    var sb = new StringBuilder();
                     var det = new StringBuilder();
                     var scores = new List<decimal>(largo);
                     int corr = 0;

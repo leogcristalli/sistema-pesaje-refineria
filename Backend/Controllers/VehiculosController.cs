@@ -1,9 +1,11 @@
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Backend.Auth;
 using Backend.Data;
 using Backend.Hardware;
 using Backend.Models;
+using System.Text.RegularExpressions;
 
 namespace Backend.Controllers
 {
@@ -16,46 +18,142 @@ namespace Backend.Controllers
         private readonly IConfiguration _config;
         private readonly IWebHostEnvironment _env;
 
-        public VehiculosController(AppDbContext context, IConfiguration config, IWebHostEnvironment env)
+        public VehiculosController(
+            AppDbContext context,
+            IConfiguration config,
+            IWebHostEnvironment env)
         {
             _context = context;
             _config = config;
             _env = env;
         }
 
+        /// <summary>
+        /// Obtiene la carpeta donde se almacenan las imágenes.
+        /// </summary>
+        private string ObtenerCarpetaImagenes()
+        {
+            return Path.GetFullPath(
+                _config["Hardware:Imagen:Carpeta"] ?? "camaras",
+                _env.ContentRootPath);
+        }
+
+        /// <summary>
+        /// Comprueba si el hardware está configurado en modo Imagen.
+        /// </summary>
+        private bool ModoImagenActivo()
+        {
+            return (_config["Hardware:Modo"] ?? "Simulado")
+                .Equals("Imagen", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Genera o sobrescribe la imagen de una patente válida.
+        /// </summary>
         private void GenerarFotoPatente(string patente)
         {
-            if (!(_config["Hardware:Modo"] ?? "Simulado").Equals("Imagen", StringComparison.OrdinalIgnoreCase))
+            if (!ModoImagenActivo())
                 return;
 
-            var carpeta = Path.GetFullPath(_config["Hardware:Imagen:Carpeta"] ?? "camaras", _env.ContentRootPath);
-            GeneradorPatente.GuardarImagen(patente, Path.Combine(carpeta, $"{patente}.png"));
+            var nombre = NormalizarPatente(patente);
+            var carpeta = ObtenerCarpetaImagenes();
+
+            GeneradorPatente.GuardarImagen(
+                nombre,
+                Path.Combine(carpeta, $"{nombre}.png"));
+        }
+
+        /// <summary>
+        /// Elimina la imagen de una patente.
+        /// </summary>
+        private void EliminarFotoPatente(string patente)
+        {
+            if (!ModoImagenActivo())
+                return;
+
+            var nombre = NormalizarPatente(patente);
+            var carpeta = ObtenerCarpetaImagenes();
+
+            var rutaImagen = Path.Combine(
+                carpeta,
+                $"{nombre}.png");
+
+            if (System.IO.File.Exists(rutaImagen))
+                System.IO.File.Delete(rutaImagen);
         }
 
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Vehiculo>>> GetVehiculos()
         {
-            return await _context.Vehiculos.Where(v => v.Activo).OrderBy(v => v.Id_Vehiculo).ToListAsync();
+            return await _context.Vehiculos
+                .Where(v => v.Activo)
+                .OrderBy(v => v.Id_Vehiculo)
+                .ToListAsync();
         }
 
-        // Reglas de CU21 (alta) y modificación de vehículos.
-        private async Task<string?> ValidarReglasAsync(Vehiculo vehiculo, int idActual)
+        /// <summary>
+        /// Normaliza la patente eliminando espacios y guiones.
+        /// </summary>
+        private string NormalizarPatente(string? patente)
+        {
+            return Regex.Replace(
+                patente?.Trim().ToUpperInvariant() ?? "",
+                @"[\s-]",
+                "");
+        }
+
+        /// <summary>
+        /// Utiliza la validación centralizada del generador.
+        /// </summary>
+        private bool EsPatenteValida(string patente)
+        {
+            return GeneradorPatente.EsPatenteValida(patente);
+        }
+
+        /// <summary>
+        /// Reglas de negocio para alta y modificación de vehículos.
+        /// </summary>
+        private async Task<string?> ValidarReglasAsync(
+            Vehiculo vehiculo,
+            int idActual)
         {
             if (string.IsNullOrWhiteSpace(vehiculo.PatenteChasis))
                 return "La patente del chasis es requerida.";
 
-            vehiculo.PatenteChasis = vehiculo.PatenteChasis.Trim().ToUpper();
-            vehiculo.PatenteAcoplado = vehiculo.PatenteAcoplado?.Trim().ToUpper() ?? "";
+            vehiculo.PatenteChasis =
+                NormalizarPatente(vehiculo.PatenteChasis);
 
-            // CU21: Unicidad de la patente del chasis
+            vehiculo.PatenteAcoplado =
+                NormalizarPatente(vehiculo.PatenteAcoplado);
+
+            // Validación del formato de patente del chasis.
+            if (!EsPatenteValida(vehiculo.PatenteChasis))
+            {
+                return "La patente del chasis no tiene un formato válido. Verifique los formatos admitidos para vehículos del Mercosur.";
+            }
+
+            // Validación del formato de patente del acoplado.
+            if (!string.IsNullOrEmpty(vehiculo.PatenteAcoplado) &&
+                !EsPatenteValida(vehiculo.PatenteAcoplado))
+            {
+                return "La patente del acoplado no tiene un formato válido. Verifique los formatos admitidos para vehículos del Mercosur.";
+            }
+
+            // CU21: Unicidad de la patente del chasis.
             var existePatente = await _context.Vehiculos
-                .AnyAsync(v => v.Activo && v.Id_Vehiculo != idActual && v.PatenteChasis == vehiculo.PatenteChasis);
+                .AnyAsync(v =>
+                    v.Activo &&
+                    v.Id_Vehiculo != idActual &&
+                    v.PatenteChasis == vehiculo.PatenteChasis);
+
             if (existePatente)
+            {
                 return idActual == 0
                     ? $"Ya existe un vehículo activo registrado con la patente de chasis {vehiculo.PatenteChasis}."
                     : $"Ya existe otro vehículo activo registrado con la patente de chasis {vehiculo.PatenteChasis}.";
+            }
 
-            // CU21: Validación de valores positivos y coherencia de pesos
+            // CU21: Validación de valores positivos y coherencia de pesos.
             if (vehiculo.PesoSinCargas <= 0)
                 return "El peso sin carga debe ser mayor a 0 kg.";
 
@@ -68,55 +166,89 @@ namespace Backend.Controllers
             if (vehiculo.PesoMaximo <= vehiculo.PesoSinCargas)
                 return "El peso máximo debe ser mayor al peso sin carga.";
 
-            // RN04: la razón social asociada debe existir y estar activa
-            if (!await _context.RazonesSociales.AnyAsync(r => r.Id_RazonSocial == vehiculo.Id_RazonSocial && r.Activo))
+            // RN04: La razón social asociada debe existir y estar activa.
+            if (!await _context.RazonesSociales.AnyAsync(
+                r => r.Id_RazonSocial == vehiculo.Id_RazonSocial && r.Activo))
+            {
                 return "La razón social asociada no existe o no está activa.";
+            }
 
             return null;
         }
 
         [HttpPost]
-        public async Task<ActionResult<Vehiculo>> PostVehiculo(Vehiculo vehiculo)
+        public async Task<ActionResult<Vehiculo>> PostVehiculo(
+            Vehiculo vehiculo)
         {
+            // Validar todas las reglas antes de crear el vehículo.
             var error = await ValidarReglasAsync(vehiculo, 0);
-            if (error != null) return BadRequest(error);
+
+            if (error != null)
+                return BadRequest(error);
 
             vehiculo.Id_Vehiculo = 0;
             vehiculo.Activo = true;
+
             _context.Vehiculos.Add(vehiculo);
+
+            // Persistir primero el vehículo.
             await _context.SaveChangesAsync();
+
+            // Generar la imagen únicamente después del alta exitosa.
             GenerarFotoPatente(vehiculo.PatenteChasis);
-            return CreatedAtAction("GetVehiculo", new { id = vehiculo.Id_Vehiculo }, vehiculo);
+
+            return CreatedAtAction(
+                nameof(GetVehiculo),
+                new { id = vehiculo.Id_Vehiculo },
+                vehiculo);
         }
-        
+
         [HttpGet("{id}")]
         public async Task<ActionResult<Vehiculo>> GetVehiculo(int id)
         {
             var item = await _context.Vehiculos.FindAsync(id);
-            if (item == null || !item.Activo) return NotFound();
+
+            if (item == null || !item.Activo)
+                return NotFound();
+
             return item;
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutVehiculo(int id, Vehiculo vehiculo)
+        public async Task<IActionResult> PutVehiculo(
+            int id,
+            Vehiculo vehiculo)
         {
             if (id != vehiculo.Id_Vehiculo)
             {
-                return BadRequest("El identificador del vehículo no coincide.");
+                return BadRequest(
+                    "El identificador del vehículo no coincide.");
             }
 
-            var existente = await _context.Vehiculos.FirstOrDefaultAsync(v => v.Id_Vehiculo == id && v.Activo);
+            var existente = await _context.Vehiculos
+                .FirstOrDefaultAsync(v =>
+                    v.Id_Vehiculo == id && v.Activo);
+
             if (existente == null)
-            {
                 return NotFound();
-            }
 
-            // Un vehículo asignado a órdenes de transporte no puede modificarse: alteraría pesadas e historial.
-            if (await _context.OrdenTransportes.AnyAsync(ot => ot.Id_Vehiculo == id))
-                return BadRequest($"No se puede modificar el vehículo {existente.PatenteChasis}: tiene órdenes de transporte asociadas.");
+            // Un vehículo asignado a órdenes de transporte
+            // no puede modificarse para preservar pesadas e historial.
+            if (await _context.OrdenTransportes.AnyAsync(
+                ot => ot.Id_Vehiculo == id))
+            {
+                return BadRequest(
+                    $"No se puede modificar el vehículo {existente.PatenteChasis}: tiene órdenes de transporte asociadas.");
+            }
 
             var error = await ValidarReglasAsync(vehiculo, id);
-            if (error != null) return BadRequest(error);
+
+            if (error != null)
+                return BadRequest(error);
+
+            // Conservar la patente anterior para actualizar su imagen
+            // si el usuario cambia la patente del chasis.
+            var patenteAnterior = existente.PatenteChasis;
 
             existente.Id_RazonSocial = vehiculo.Id_RazonSocial;
             existente.PatenteChasis = vehiculo.PatenteChasis;
@@ -125,25 +257,51 @@ namespace Backend.Controllers
             existente.PesoMaximo = vehiculo.PesoMaximo;
             existente.VolumenMaximo = vehiculo.VolumenMaximo;
 
+            // Persistir primero los cambios.
             await _context.SaveChangesAsync();
-            GenerarFotoPatente(vehiculo.PatenteChasis);
+
+            // Si cambió la patente, eliminar la imagen anterior.
+            if (!NormalizarPatente(patenteAnterior).Equals(
+                NormalizarPatente(existente.PatenteChasis),
+                StringComparison.OrdinalIgnoreCase))
+            {
+                EliminarFotoPatente(patenteAnterior);
+            }
+
+            // Generar la imagen correspondiente a la patente actual.
+            GenerarFotoPatente(existente.PatenteChasis);
+
             return NoContent();
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteVehiculo(int id)
         {
-            var vehiculo = await _context.Vehiculos.FirstOrDefaultAsync(v => v.Id_Vehiculo == id && v.Activo);
+            var vehiculo = await _context.Vehiculos
+                .FirstOrDefaultAsync(v =>
+                    v.Id_Vehiculo == id && v.Activo);
+
             if (vehiculo == null)
-            {
                 return NotFound();
+
+            // No permitir la baja si existen órdenes asociadas.
+            if (await _context.OrdenTransportes.AnyAsync(
+                ot => ot.Id_Vehiculo == id))
+            {
+                return BadRequest(
+                    $"No se puede eliminar el vehículo {vehiculo.PatenteChasis}: tiene órdenes de transporte asociadas.");
             }
 
-            if (await _context.OrdenTransportes.AnyAsync(ot => ot.Id_Vehiculo == id))
-                return BadRequest($"No se puede eliminar el vehículo {vehiculo.PatenteChasis}: tiene órdenes de transporte asociadas.");
+            var patente = vehiculo.PatenteChasis;
 
+            // Baja lógica.
             vehiculo.Activo = false;
+
+            // Persistir primero la baja.
             await _context.SaveChangesAsync();
+
+            // Eliminar la imagen únicamente después de guardar la baja.
+            EliminarFotoPatente(patente);
 
             return NoContent();
         }

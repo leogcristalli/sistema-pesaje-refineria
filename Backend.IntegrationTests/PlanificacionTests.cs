@@ -48,10 +48,8 @@ public class PlanificacionTests : IClassFixture<CilpFactory>
     public async Task La_fecha_planificada_no_puede_ser_anterior_a_hoy()
     {
         var c = await Api.ComoAdmin(_f);
-        var ok = await AltaDescarga(c, 1_000m);
-        Assert.Equal(HttpStatusCode.Created, ok.StatusCode);
-        var id = await IdDe(ok);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/OrdenesTransporte/{id}/replanificar",
+        var (idOt, _, _) = await Ordenes.AltaCompletaOk(c);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/OrdenesTransporte/{idOt}/replanificar",
             new { fecha = DateTime.Today.AddDays(-1), motivo = "Prueba" })).StatusCode);
     }
 
@@ -61,10 +59,10 @@ public class PlanificacionTests : IClassFixture<CilpFactory>
     {
         var c = await Api.ComoAdmin(_f);
         var base0 = await VolumenOcupado(c, "TK-101");
-        var id = await IdDe(await AltaDescarga(c, 1_000m));
+        var idDetalle = await IdDetalleDe(await AltaDescarga(c, 1_000m));
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/OrdenesTransporte/{id}/cancelar", new { motivo = "" })).StatusCode);
-        Assert.True((await Api.Patch(c, $"/api/OrdenesTransporte/{id}/cancelar", new { motivo = "Prueba automatizada" })).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/Ordenes/{idDetalle}/cancelar", new { motivo = "" })).StatusCode);
+        Assert.True((await Api.Patch(c, $"/api/Ordenes/{idDetalle}/cancelar", new { motivo = "Prueba automatizada" })).IsSuccessStatusCode);
         Assert.Equal(base0, await VolumenOcupado(c, "TK-101"));
     }
 
@@ -72,25 +70,25 @@ public class PlanificacionTests : IClassFixture<CilpFactory>
     public async Task No_se_cancela_dos_veces_la_misma_orden()
     {
         var c = await Api.ComoAdmin(_f);
-        var id = await IdDe(await AltaDescarga(c, 1_000m));
-        await Api.Patch(c, $"/api/OrdenesTransporte/{id}/cancelar", new { motivo = "Primera" });
-        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/OrdenesTransporte/{id}/cancelar", new { motivo = "Segunda" })).StatusCode);
+        var idDetalle = await IdDetalleDe(await AltaDescarga(c, 1_000m));
+        await Api.Patch(c, $"/api/Ordenes/{idDetalle}/cancelar", new { motivo = "Primera" });
+        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/Ordenes/{idDetalle}/cancelar", new { motivo = "Segunda" })).StatusCode);
     }
 
     [Fact]
     public async Task No_se_cancela_una_orden_ya_cerrada_con_sus_pesadas()
     {
         var c = await Api.ComoAdmin(_f);
-        var idCerrada = await IdPor(c, "/api/OrdenesTransporte", "2026001", "id_OrdenTransporte");
-        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/OrdenesTransporte/{idCerrada}/cancelar", new { motivo = "Prueba" })).StatusCode);
+        var idCerrada = await IdPor(c, "/api/Ordenes?tipo=1", "2026001", "id_OrdenDetalle");
+        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/Ordenes/{idCerrada}/cancelar", new { motivo = "Prueba" })).StatusCode);
     }
 
     [Fact]
     public async Task El_motivo_de_cancelacion_tiene_largo_maximo()
     {
         var c = await Api.ComoAdmin(_f);
-        var id = await IdDe(await AltaDescarga(c, 1_000m));
-        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/OrdenesTransporte/{id}/cancelar", new { motivo = new string('x', 5_001) })).StatusCode);
+        var idDetalle = await IdDetalleDe(await AltaDescarga(c, 1_000m));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/Ordenes/{idDetalle}/cancelar", new { motivo = new string('x', 5_001) })).StatusCode);
     }
 
     // ───────────── Replanificación ─────────────
@@ -98,8 +96,8 @@ public class PlanificacionTests : IClassFixture<CilpFactory>
     public async Task Replanificar_con_fecha_y_motivo_se_acepta()
     {
         var c = await Api.ComoAdmin(_f);
-        var id = await IdDe(await AltaDescarga(c, 1_000m));
-        var r = await Api.Patch(c, $"/api/OrdenesTransporte/{id}/replanificar", new { fecha = DateTime.Today.AddDays(7), motivo = "Camión demorado" });
+        var (idOt, _, _) = await Ordenes.AltaCompletaOk(c);
+        var r = await Api.Patch(c, $"/api/OrdenesTransporte/{idOt}/replanificar", new { fecha = DateTime.Today.AddDays(7), motivo = "Camión demorado" });
         Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
     }
 
@@ -107,8 +105,8 @@ public class PlanificacionTests : IClassFixture<CilpFactory>
     public async Task Replanificar_sin_motivo_se_rechaza()
     {
         var c = await Api.ComoAdmin(_f);
-        var id = await IdDe(await AltaDescarga(c, 1_000m));
-        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/OrdenesTransporte/{id}/replanificar",
+        var (idOt, _, _) = await Ordenes.AltaCompletaOk(c);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/OrdenesTransporte/{idOt}/replanificar",
             new { fecha = DateTime.Today.AddDays(7), motivo = "" })).StatusCode);
     }
 
@@ -116,16 +114,16 @@ public class PlanificacionTests : IClassFixture<CilpFactory>
     public async Task Replanificar_sin_fecha_se_rechaza()
     {
         var c = await Api.ComoAdmin(_f);
-        var id = await IdDe(await AltaDescarga(c, 1_000m));
-        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/OrdenesTransporte/{id}/replanificar", new { motivo = "Sin fecha" })).StatusCode);
+        var (idOt, _, _) = await Ordenes.AltaCompletaOk(c);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/OrdenesTransporte/{idOt}/replanificar", new { motivo = "Sin fecha" })).StatusCode);
     }
 
     [Fact]
     public async Task Replanificar_a_la_misma_fecha_se_rechaza()
     {
         var c = await Api.ComoAdmin(_f);
-        var id = await IdDe(await AltaDescarga(c, 1_000m));   // el alta usa hoy + 2 días
-        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/OrdenesTransporte/{id}/replanificar",
+        var (idOt, _, _) = await Ordenes.AltaCompletaOk(c);   // el alta usa hoy + 2 días
+        Assert.Equal(HttpStatusCode.BadRequest, (await Api.Patch(c, $"/api/OrdenesTransporte/{idOt}/replanificar",
             new { fecha = DateTime.Today.AddDays(2), motivo = "Igual" })).StatusCode);
     }
 
@@ -135,11 +133,11 @@ public class PlanificacionTests : IClassFixture<CilpFactory>
     {
         var c = await Api.ComoAdmin(_f);
         var remito = 9_200_000_001;
-        var id = await IdDe(await AltaDescarga(c, 1_000m, remito));
+        var idDetalle = await IdDetalleDe(await AltaDescarga(c, 1_000m, remito));
         var conUno = await VolumenOcupado(c, "TK-101");
 
         var dto = await DtoDescarga(c, 2_000m, remito);
-        var r = await c.PutAsJsonAsync($"/api/OrdenesTransporte/{id}", dto);
+        var r = await c.PutAsJsonAsync($"/api/Ordenes/{idDetalle}", dto);
         Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
         Assert.True(await VolumenOcupado(c, "TK-101") > conUno);
     }
@@ -159,8 +157,8 @@ public class PlanificacionTests : IClassFixture<CilpFactory>
     {
         var c = await Api.ComoAdmin(_f);
         var base0 = await VolumenOcupado(c, "TK-101");
-        var id = await IdDe(await AltaDescarga(c, 1_000m));
-        Assert.True((await c.DeleteAsync($"/api/OrdenesTransporte/{id}")).IsSuccessStatusCode);
+        var idDetalle = await IdDetalleDe(await AltaDescarga(c, 1_000m));
+        Assert.True((await c.DeleteAsync($"/api/Ordenes/{idDetalle}")).IsSuccessStatusCode);
         Assert.Equal(base0, await VolumenOcupado(c, "TK-101"));
     }
 
@@ -171,8 +169,8 @@ public class PlanificacionTests : IClassFixture<CilpFactory>
     {
         var c = await Api.ComoAdmin(_f);
         var base0 = BaseDatos.Escalar<decimal>("SELECT VolumenOcupado_Tanque FROM dbo.t_Tanque WHERE Codigo_Tanque = 'TK-101'");
-        var id = await IdDe(await AltaDescarga(c, 1_000m));
-        await Api.Patch(c, $"/api/OrdenesTransporte/{id}/cancelar", new { motivo = "Prueba" });
+        var idDetalle = await IdDetalleDe(await AltaDescarga(c, 1_000m));
+        await Api.Patch(c, $"/api/Ordenes/{idDetalle}/cancelar", new { motivo = "Prueba" });
 
         BaseDatos.Restablecer();
         Assert.Equal(base0, BaseDatos.Escalar<decimal>("SELECT VolumenOcupado_Tanque FROM dbo.t_Tanque WHERE Codigo_Tanque = 'TK-101'"));

@@ -3,16 +3,16 @@ import CrudTable from '../../common/CrudTable';
 import agent from '../../api/agent';
 import { Eye, CalendarClock } from 'lucide-react';
 import OrdenDetailsModal from './OrdenDetailsModal';
-import { OrdenFormModal, ReplanificarOrdenModal, estadoDe, esEditable } from '../planificacion/OrdenModales';
+import { OrdenTransporteFormModal, ReplanificarOrdenModal, estadoDe, esEditable } from '../planificacion/OrdenModales';
 
-// Órdenes de Transporte (CU072-CU076). El alta y la modificación usan el mismo formulario que
-// Planificación Logística; al crear se elige el tipo de orden. La fecha se cambia con Replanificar.
+// Órdenes de Transporte (CU072-CU076): asocia transporte, vehículo y conductor
+// a una Orden de Entrega o Autorización de Descarga existente.
 const OrdenesTransportePage = () => {
     const [selectedOrden, setSelectedOrden] = useState(null);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [replanificarOrden, setReplanificarOrden] = useState(null);
-    const [refreshKey, setRefreshKey] = useState(0);   // al cambiar, la tabla se vuelve a cargar
+    const [refreshKey, setRefreshKey] = useState(0);
 
     const recargar = () => setRefreshKey(prev => prev + 1);
 
@@ -34,9 +34,11 @@ const OrdenesTransportePage = () => {
     const columns = [
         { header: 'ID OT', field: 'id_OrdenTransporte' },
         {
-            header: 'Tipo',
-            field: 'ordenDetalle.orden.id_TipoOrden',
-            render: (row) => (row.ordenDetalle?.orden?.id_TipoOrden === 2 ? 'Descarga' : 'Entrega')
+            header: 'Orden Asociada',
+            field: 'ordenDetalle.nroRemito',
+            render: (row) => row.ordenDetalle
+                ? `${row.ordenDetalle.orden?.id_TipoOrden === 2 ? 'Descarga' : 'Entrega'} · Remito ${row.ordenDetalle.nroRemito}`
+                : 'N/A'
         },
         {
             header: 'Producto',
@@ -107,12 +109,11 @@ const OrdenesTransportePage = () => {
                 orden={selectedOrden}
             />
 
-            <OrdenFormModal
+            <OrdenTransporteFormModal
                 isOpen={isFormOpen}
                 onClose={() => setIsFormOpen(false)}
                 onSuccess={recargar}
                 orden={selectedOrden}
-                tipoOrden={null}
             />
 
             <ReplanificarOrdenModal

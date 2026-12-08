@@ -68,8 +68,8 @@ Si escribe en el navegador la dirección de una pantalla que su rol no permite, 
 |---|---|
 | Administrador de Sistema | Puntos de Menú, Roles y Permisos, Usuarios, Básculas, Dispositivos de Detección |
 | Administrador de Negocio | Vehículos, Conductores, Productos, Razones Sociales, Puestos de Expedición, Tanques |
-| Administrador de Recepción | Planificación Logística (pestaña de Autorizaciones de Descarga) |
-| Administrador de Despacho | Planificación Logística (pestaña de Órdenes de Entrega) |
+| Administrador de Recepción | Autorizaciones de Descarga |
+| Administrador de Despacho | Órdenes de Entrega |
 | Planificador de Descarga | Órdenes de Transporte |
 | Planificador de Carga | Órdenes de Transporte |
 | Conductor Transporte | Gestión de Pesadas |
@@ -77,76 +77,71 @@ Si escribe en el navegador la dirección de una pantalla que su rol no permite, 
 
 Esta es la asignación inicial según la especificación del proyecto. El Administrador de Sistema puede modificarla desde Roles y Permisos (ver sección 9).
 
-**Importante:** los roles determinan qué pantallas y operaciones puede utilizar cada usuario, pero no modifican el requisito de autenticación. Todo usuario con al menos un rol asignado debe configurar y utilizar el doble factor para ingresar.
+### Organización del menú
+*   **Operaciones:** Inicio, Gestión de Pesadas, Autorizaciones de Descarga, Órdenes de Entrega, Órdenes de Transporte y Reportes.
+*   **Administración:** Vehículos, Conductores, Productos, Razones Sociales, Básculas, Tanques, Puestos de Expedición, Dispositivos de Detección, Puntos de Menú, Roles y Permisos y Usuarios.
+*   **Ayuda:** Ayuda y Capacitación (este manual y el cronograma de capacitación). Lo ve cualquier usuario con sesión iniciada.
 
-**Organización del menú**
-
-**Operaciones:** Inicio, Gestión de Pesadas, Órdenes de Transporte, Planificación Logística y Reportes & Métricas.
-
-**Administración:** Vehículos, Conductores, Productos, Razones Sociales, Básculas, Tanques, Puestos de Expedición, Dispositivos de Detección, Puntos de Menú, Roles y Permisos y Usuarios.
-
-**Ayuda:** Ayuda y Capacitación (este manual y el cronograma de capacitación). Lo ve cualquier usuario con sesión iniciada.
+---
 
 ## 6. Panel de Control (Inicio)
 
-La pantalla Inicio muestra cuatro indicadores: Pesajes Hoy, Órdenes de Transporte (todas las registradas que no están anuladas ni eliminadas, incluidas las ya cerradas), Tonelaje Hoy (peso neto de las órdenes cerradas hoy, en toneladas) y Conductores Activos. Debajo se ven la Actividad de Pesaje Reciente, el Estado de Hardware (básculas y cámaras) y los Accesos Rápidos.
+La pantalla **Inicio** muestra cuatro indicadores: **Pesajes Hoy**, **Órdenes de Transporte** (activas), **Tonelaje Hoy** (peso neto de las órdenes cerradas hoy, en toneladas) y **Conductores Activos**. Debajo se ven la **Actividad de Pesaje Reciente**, el **Estado de Hardware** (básculas y cámaras) y los **Accesos Rápidos**.
 
-## 7. Guía paso a paso: una operación completa
+---
 
-Para que un camión pueda pesarse en la planta, primero debe existir una orden planificada. El flujo completo es: planificar la orden, registrar las dos pesadas y emitir el ticket.
+## 4. Guía paso a paso: una operación completa
 
-**Estados de una orden**
+Para que un camión pueda pesarse en la planta, primero debe existir una **orden** planificada. El flujo completo es: planificar la orden, registrar las dos pesadas y emitir el ticket.
+
+### Estados de una orden
 
 | Momento | Estado que se muestra |
 |---|---|
-| Al crearla | Planificado |
-| Al cambiarle la fecha (replanificar) | Replanificado |
-| Después de la primera pesada | Ejecución |
-| Después de la segunda pesada | Definitivo (cerrada) |
-| Al cancelarla | Anulado |
+| Al crearla (sin Orden de Transporte asociada) | **Borrador** |
+| Al asociarle una Orden de Transporte | **Planificado** |
+| Al cambiarle la fecha a la OT (replanificar) | **Replanificado** |
+| Después de la primera pesada | **Ejecución** |
+| Después de la segunda pesada | **Definitivo (cerrada)** |
+| Al cancelarla | **Anulado** |
 
-Solo se pueden modificar, replanificar o cancelar las órdenes abiertas que todavía no tienen pesadas (Planificado o Replanificado). En las demás, esos botones no aparecen.
+Solo se pueden **modificar**, **replanificar** o **cancelar** las órdenes abiertas que todavía no tienen pesadas. En las demás, esos botones no aparecen.
 
-**Paso 1: Planificar la orden (Logística)**
+### Paso 1: Crear la orden y asociar el transporte (Logística)
 
-**Desde Planificación Logística**
+#### Desde Autorizaciones de Descarga y Órdenes de Entrega
+Cada flujo tiene su propia pantalla en el menú lateral:
+*   **Autorizaciones de Descarga** (CU060-CU065): recepción de crudo; el camión llega cargado y se descarga en un tanque de destino.
+*   **Órdenes de Entrega** (CU066-CU071): despacho de refinados; el camión llega vacío y se carga.
 
-En el menú lateral, haga clic en Planificación Logística.
+1.  Entre a **Autorizaciones de Descarga** u **Órdenes de Entrega** y haga clic en **Nueva Autorización** o **Nueva Entrega**.
+2.  Complete el formulario:
+    *   **Fecha planificada**: fecha esperada (no puede ser anterior a hoy).
+    *   **Cantidad (KG)**: peso estimado en kilogramos (ej: 30000).
+    *   **Centro de recepción** (descargas) o **Puesto de expedición** (entregas).
+    *   **Nro. de remito**.
+    *   **Producto / Material**.
+    *   **Proveedor** (descargas) o **Cliente** (entregas).
+    *   **Tanque de destino** (obligatorio en descargas) o **Tanque de origen** (opcional en entregas). La lista muestra la capacidad disponible de cada tanque.
+3.  Haga clic en **Crear orden**. La orden queda creada en estado **Borrador** (sin Orden de Transporte asociada).
 
-Elija la pestaña (según sus roles puede ver una o las dos):
+> **Control de capacidad:** en una descarga, el sistema convierte los kilos a litros según la densidad del producto y verifica que el tanque tenga espacio. Si la carga no entra, lo indica en el formulario y no permite guardar. Al crear la descarga, ese volumen queda **reservado** en el tanque.
 
-- Autorizaciones (Crudo): recepción de material. El camión llega cargado y se descarga en un tanque.
-- Entregas (Refinados): despacho de material. El camión llega vacío y se carga.
+#### Desde Órdenes de Transporte
+Una vez creada la Autorización de Descarga o la Orden de Entrega, el Planificador ingresa a **Órdenes de Transporte** (CU072-CU076):
+1.  Haga clic en **+ Nuevo**.
+2.  Seleccione la **Orden asociada** (una Autorización de Descarga u Orden de Entrega abierta).
+3.  Complete **Fecha planificada**, **Cantidad planificada (KG)**, **Transportista**, **Vehículo** y **Conductor**.
+4.  Haga clic en **Crear OT**: la orden comercial pasa a estado **Planificado** y queda lista para pesarse en báscula.
 
-Haga clic en Nueva Autorización o Nueva Entrega.
+Si algún dato no es válido (por ejemplo, un vehículo dado de baja), el error se muestra **dentro del formulario**, arriba de los botones.
 
-Complete el formulario:
-
-- Fecha planificada: fecha en la que se espera al camión. No puede ser anterior a hoy.
-- Cantidad (KG): peso estimado en kilogramos (ej: 25000). No puede superar la capacidad de carga del vehículo elegido, que es su peso máximo menos su peso sin carga.
-- Centro de recepción (descargas) o Puesto de expedición (entregas).
-- Nro. de remito.
-- Producto / Material.
-- Tanque de destino: obligatorio en las descargas. En las entregas, el tanque de origen es opcional. La lista muestra la capacidad disponible de cada tanque.
-- Proveedor (descargas) o Cliente (entregas), Transportista, Vehículo y Conductor. El proveedor, el cliente y el transportista deben estar registrados con ese rol en Razones Sociales; el vehículo debe pertenecer al transportista elegido y no puede estar asignado a otra orden de transporte abierta.
-
-Haga clic en Crear orden.
-
-**Control de capacidad:** en una descarga, el sistema convierte los kilos a litros según la densidad del producto y verifica que el tanque tenga espacio. Si la carga no entra, lo indica en el formulario y no permite guardar. Al crear la descarga, ese volumen queda reservado en el tanque.
-
-Si algún dato no es válido (por ejemplo, un vehículo dado de baja, o ya asignado a otra orden abierta), el error se muestra dentro del formulario, arriba de los botones.
-
-**Desde Órdenes de Transporte**
-
-Los Planificadores usan la pantalla Órdenes de Transporte. Con el botón + Nuevo se abre el mismo formulario, con un campo más al principio: Tipo de orden (Autorización de Descarga u Orden de Entrega). La lista muestra el tipo, la fecha y el estado de cada orden.
-
-**Acciones sobre una orden existente**
-
-- Ver detalle (ojo): todos los datos de la orden, incluido el puesto, el tanque, el estado y, si corresponde, la replanificación o la anulación con su motivo. En Órdenes de Transporte también muestra las pesadas registradas.
-- Modificar (lápiz): permite corregir la cantidad, el puesto, el producto, el tanque, el cliente o proveedor, el transportista, el vehículo y el conductor. La fecha no se modifica acá: se cambia con Replanificar. Si se cambia la cantidad o el tanque de una descarga, el sistema recalcula la reserva y vuelve a controlar la capacidad. Al guardar se vuelven a aplicar los controles del alta sobre el proveedor, el cliente, el transportista, el vehículo y la capacidad de carga.
-- Replanificar (calendario, en Órdenes de Transporte): cambia la fecha planificada. Pide la nueva fecha (no anterior a hoy y distinta de la actual) y un motivo obligatorio. La orden queda en estado Replanificado y el motivo queda registrado.
-- Cancelar orden (círculo tachado, en Planificación Logística): pide un motivo obligatorio. La orden queda Anulada, con la fecha y el motivo de la anulación. En una descarga, se libera el volumen reservado en el tanque. El vehículo queda libre para asignarse a otra orden.
-- Eliminar orden (papelera): elimina la orden, previa confirmación. No se puede eliminar una orden que ya tiene pesadas registradas.
+#### Acciones sobre una orden existente
+*   **Ver detalle** (ojo): muestra todos los datos de la orden, puesto, tanque, estado y, si corresponde, la replanificación o anulación con su motivo. En Órdenes de Transporte también muestra las pesadas registradas.
+*   **Modificar** (lápiz): permite corregir los datos de una orden abierta sin pesadas. En Órdenes de Transporte, la fecha se cambia con *Replanificar*. Si se cambia la cantidad o el tanque de una descarga, el sistema recalcula la reserva y vuelve a controlar la capacidad.
+*   **Replanificar** (calendario, en Órdenes de Transporte): cambia la fecha planificada de la OT con una nueva fecha y un **motivo obligatorio**. La OT queda en estado **Replanificado**.
+*   **Cancelar orden** (círculo tachado, en Autorizaciones de Descarga y Órdenes de Entrega): pide un **motivo obligatorio**. La orden queda **Anulada** y en descargas se libera el volumen reservado en el tanque.
+*   **Eliminar orden** (papelera): elimina físicamente la orden, previa confirmación. No se puede eliminar una Autorización/Entrega si tiene OTs asociadas, ni una OT que ya tiene pesadas. Al eliminar una OT sin pesadas, la orden padre se conserva.
 
 **Paso 2: Registrar el pesaje (Báscula)**
 
@@ -226,12 +221,9 @@ Los reportes de movimientos incluyen solo órdenes cerradas (con sus dos pesadas
 ## 9. Administración
 
 El procedimiento es el mismo en todas las opciones:
-
-Haga clic en la opción del menú y luego en + Nuevo.
-
-Complete el formulario y haga clic en Guardar. Si hay un error, se muestra dentro del formulario.
-
-En la lista: el lápiz edita y la papelera da de baja. La baja es lógica: el registro deja de aparecer en las listas, pero se conserva su historial. Si no se puede modificar o dar de baja (por ejemplo, porque está en uso), el motivo se muestra en el formulario o arriba de la lista.
+1.  Haga clic en la opción del menú y luego en **+ Nuevo**.
+2.  Complete el formulario y haga clic en **Guardar**. Si hay un error, se muestra **dentro del formulario**.
+3.  En la lista: el **lápiz** edita y la **papelera** da de baja. La baja es lógica: el registro deja de aparecer en las listas, pero se conserva su historial. Si no se puede modificar o dar de baja (por ejemplo, porque está en uso), el motivo se muestra en pantalla (dentro del formulario al editar, o arriba de la lista al dar de baja).
 
 **Usuarios (Administrador de Sistema)**
 
@@ -259,25 +251,21 @@ Hay un punto de menú por pantalla. Solo se pueden consultar, ver, modificar (el
 
 Al dar de baja un punto, se quita de los roles que lo tenían. Los puntos Roles y Permisos y Usuarios no se pueden dar de baja.
 
-**Reglas de los demás maestros**
+### Reglas de los demás maestros
+Un vehículo, conductor, producto, razón social, tanque o puesto asociado a órdenes (y una báscula con pesadas) no puede modificarse ni darse de baja, para conservar la trazabilidad (salvo ediciones inofensivas indicadas abajo).
 
-Registros usados en órdenes: un vehículo, conductor, producto, razón social, tanque o puesto asociado a órdenes (y una báscula con pesadas) no puede modificarse ni darse de baja, para conservar el historial de las operaciones, los tickets y los reportes. Es una restricción intencional del sistema. Las excepciones son la descripción de un tanque y el certificado de una báscula (con su vencimiento), que sí pueden corregirse. Si necesita cambiar otro dato, cree un registro nuevo y úselo en las órdenes futuras.
+*   **Conductores:** nombre, apellido, **tipo de documento** (DNI, CI o Pasaporte) y número de documento. No se puede modificar ni dar de baja si tiene órdenes de transporte asociadas.
+*   **Productos:** descripción, densidad (0,001 a 9,999), tolerancia de pesaje (0 a 100 %) y unidad de medida. No se puede modificar ni dar de baja si tiene órdenes asociadas.
+*   **Razones Sociales:** descripción, CUIT y roles (Cliente, Proveedor, Transportista). No se puede modificar ni dar de baja si tiene órdenes asociadas; tampoco se puede dar de baja ni quitar el rol Transportista mientras tenga vehículos activos asociados.
+*   **Tanques:** el código es obligatorio, alfanumérico (letras, números y guiones, ej: TK-101) y único entre los tanques activos. El volumen máximo debe ser mayor a cero. El **volumen ocupado** no se edita a mano: lo actualizan las autorizaciones de descarga. No se puede reducir el volumen máximo por debajo del ocupado ni dar de baja un tanque con volumen almacenado o con órdenes asociadas; si tiene órdenes asociadas, solo permite corregir su descripción (no su código ni su volumen máximo).
+*   **Básculas:** la fecha de vencimiento del certificado debe ser posterior a hoy. La IP debe ser IPv4 válida y única entre las básculas activas, y la combinación de lote, serie y certificado no puede repetirse. Si tiene pesadas registradas, no se puede dar de baja ni cambiar descripción, serie, lote o IP (solo permite renovar el certificado habilitado y su fecha de vencimiento).
+*   **Vehículos:** los pesos y el volumen deben ser mayores a cero, el peso máximo debe superar al peso sin carga, la patente de chasis no puede repetirse entre vehículos activos y la razón social debe estar activa. No se puede modificar ni dar de baja si tiene órdenes de transporte asociadas.
+*   **Dispositivos de Detección:** la descripción admite hasta 50 caracteres. La IP es obligatoria, IPv4 válida y única entre los dispositivos activos.
+*   **Puestos de Expedición:** la descripción es obligatoria (hasta 50 caracteres). No se puede modificar ni dar de baja un puesto con órdenes asociadas.
 
-**Conductores:** nombre, apellido, tipo de documento (DNI, CI o Pasaporte) y número de documento. Un conductor con órdenes de transporte asociadas no puede modificarse ni darse de baja.
+---
 
-**Tanques:** el código es obligatorio, alfanumérico (letras, números y guiones, ej: TK-101) y único entre los tanques activos. El volumen máximo debe ser mayor a cero. El volumen ocupado no se edita a mano: lo actualizan las autorizaciones de descarga. No se puede reducir el volumen máximo por debajo del ocupado ni dar de baja un tanque con volumen almacenado. Si el tanque tiene órdenes asociadas, solo puede corregirse la descripción (el código y el volumen máximo quedan bloqueados, y el formulario lo indica) y no puede darse de baja.
-
-**Básculas:** la fecha de vencimiento del certificado debe ser posterior a hoy. La IP debe ser IPv4 válida y única entre las básculas activas, y la combinación de lote, serie y certificado no puede repetirse. Si la báscula ya registró pesadas, no puede darse de baja ni cambiarse su descripción, serie, lote o IP: solo puede renovarse el certificado habilitado y su vencimiento.
-
-**Vehículos:** los pesos y el volumen deben ser mayores a cero, el peso máximo debe superar al peso sin carga, la patente de chasis no puede repetirse entre vehículos activos y la razón social debe estar activa. Un vehículo con órdenes de transporte asociadas no puede modificarse ni darse de baja.
-
-**Dispositivos de Detección:** la descripción admite hasta 50 caracteres. La IP es obligatoria, IPv4 válida y única entre los dispositivos activos.
-
-**Puestos de Expedición:** la descripción es obligatoria (hasta 50 caracteres). Un puesto con órdenes asociadas no puede modificarse ni darse de baja.
-
-**Productos y Razones Sociales:** un producto o una razón social (como cliente, proveedor o transportista) que participa en órdenes no puede modificarse ni darse de baja. Además, una razón social no puede darse de baja ni dejar de ser transportista mientras tenga vehículos activos.
-
-## 10. Lectura de báscula y cámara
+## 7. Lectura de báscula y cámara
 
 En esta versión, la báscula es siempre simulada. La cámara tiene dos modos de funcionamiento: `Simulado` e `Imagen` (por defecto). En el modo `Imagen`, el sistema lee mediante OCR las capturas almacenadas en la carpeta `Backend/camaras/`.
 
@@ -337,13 +325,8 @@ R: Son controles del sistema. Un vehículo solo puede estar en una orden de tran
 
 R: El tanque elegido no tiene espacio para la cantidad planificada. Elija otro tanque o reduzca la cantidad. La capacidad disponible de cada tanque se ve en la pantalla Tanques.
 
-**P: No puedo modificar o dar de baja un vehículo, conductor, producto, razón social, tanque, puesto o báscula.**
-
-R: Es una protección del sistema: un registro asociado a órdenes (o una báscula con pesadas) no puede modificarse ni darse de baja, para conservar el historial. El mensaje en pantalla indica el motivo. Excepciones: de un tanque puede corregirse la descripción, y de una báscula el certificado y su vencimiento. Además, un tanque con volumen almacenado y una orden con pesadas no pueden eliminarse.
-
-**P: Detecto con cámara y dice que la patente leída no tiene órdenes pendientes, pero el camión sí tiene una orden.**
-
-R: Revise que la orden esté pendiente de pesaje (no cerrada ni anulada) y que la captura elegida sea la del camión correcto. Si antes eligió una captura de la lista, Última captura vuelve a ella mientras su camión siga con una orden pendiente; si no, usa la más reciente que corresponda a una orden pendiente. Si prefiere, elija la imagen del desplegable.
+**P: No puedo modificar o dar de baja un maestro o una orden.**
+> R: Es una protección del sistema para conservar la trazabilidad: un vehículo, conductor, producto, razón social, tanque o puesto asociado a órdenes (y una báscula con pesadas) no puede modificarse ni darse de baja (salvo corregir la descripción de un tanque o renovar el certificado de una báscula), al igual que una orden ya cerrada o con pesadas. El mensaje en pantalla indica el motivo.
 
 **P: Hubo un error al guardar.**
 

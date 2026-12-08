@@ -84,7 +84,8 @@ const Hardware = {
 };
 const Ordenes = {
     list: (tipo) => requests.get(tipo ? `/Ordenes?tipo=${tipo}` : '/Ordenes'),
-    disponibles: () => requests.get('/Ordenes/disponibles'),
+    disponibles: (incluirDetalle) =>
+        requests.get(incluirDetalle ? `/Ordenes/disponibles?incluirDetalle=${incluirDetalle}` : '/Ordenes/disponibles'),
     details: (idDetalle) => requests.get(`/Ordenes/${idDetalle}`),
     create: (body) => requests.post('/Ordenes', body),
     update: (idDetalle, body) => requests.put(`/Ordenes/${idDetalle}`, body),

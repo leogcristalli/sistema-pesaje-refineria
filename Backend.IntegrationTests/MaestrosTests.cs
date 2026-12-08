@@ -71,9 +71,11 @@ public class MaestrosTests : IClassFixture<CilpFactory>
         var r = await c.PutAsJsonAsync($"/api/Tanques/{id}", Tanque("TK-101", max: 1_000m, ocupado: 3_200_000m, id: id));
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
 
-        // Un tanque asociado a órdenes tampoco puede modificarse aunque el volumen máximo alcance.
+        // Un tanque asociado a órdenes bloquea cambios de código o capacidad, pero permite corregir la descripción.
         var idConOrden = (int)await IdPor(c, "/api/Tanques", "TK-B1", "id_Tanque");
         Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"/api/Tanques/{idConOrden}", Tanque("TK-B1", max: 50_000m, id: idConOrden))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"/api/Tanques/{idConOrden}", Tanque("TK-B9", max: 30_000m, id: idConOrden))).StatusCode);
+        Assert.True((await c.PutAsJsonAsync($"/api/Tanques/{idConOrden}", Tanque("TK-B1", max: 30_000m, id: idConOrden))).IsSuccessStatusCode);
     }
 
     [Fact]

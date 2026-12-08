@@ -175,7 +175,7 @@ public class SeguridadTests : IClassFixture<CilpFactory>
         await admin.PutAsJsonAsync($"/api/Usuarios/{idUsuario}/roles", new { roles = new[] { (int)idRol } });
 
         var recepcion = await Api.Sesion(_f, idRed);
-        var entrega = await recepcion.PostAsJsonAsync("/api/OrdenesTransporte", new { id_TipoOrden = (byte)1 });
+        var entrega = await recepcion.PostAsJsonAsync("/api/Ordenes", new { id_TipoOrden = (byte)1 });
         Assert.Equal(HttpStatusCode.Forbidden, entrega.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await recepcion.GetAsync("/api/Usuarios")).StatusCode);
     }

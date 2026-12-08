@@ -23,10 +23,9 @@ El sistema se compone de 78 Casos de Uso (CU01 a CU24 y CU030 a CU083) organizad
 * **CU055-CU059:** Maestro de Tanques de Almacenamiento.
 
 ### Módulo de Gestión (Planificación Logística)
-
-* **CU060-CU065:** Autorización de Descarga (Recepción de Crudo).
-* **CU066-CU071:** Orden de Entrega (Despacho de Productos Refinados).
-* **CU072-CU076:** Orden de Transporte (Vinculación de Vehículo, Conductor y Entrega).
+* **CU060-CU065:** Autorización de Descarga (Recepción de Crudo). Punto de menú propio; registra la orden y su detalle en `t_Orden` y `t_OrdenDetalle` (estado inicial `Borrador`).
+* **CU066-CU071:** Orden de Entrega (Despacho de Productos Refinados). Punto de menú propio; comparte las tablas `t_Orden` y `t_OrdenDetalle` con sus mismos estados.
+* **CU072-CU076:** Orden de Transporte. Punto de menú separado; se asocia a una Autorización de Descarga o a una Orden de Entrega existente, asignando vehículo, conductor y transportista (pasando la orden asociada a `Planificado`).
 
 ### Módulo de Operaciones (Ejecución de Pesaje)
 

@@ -98,10 +98,10 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
     public async Task Reducir_la_cantidad_de_una_orden_abierta_reduce_la_reserva()
     {
         var c = await Api.ComoAdmin(_f);
-        var (id, remito) = await Ordenes.AltaOk(c, cantidad: 2_000m);
+        var (_, idDetalle, remito) = await Ordenes.AltaCompletaOk(c, cantidad: 2_000m);
         var antes = await VolumenOcupado(c, "TK-101");
 
-        var r = await c.PutAsJsonAsync($"/api/OrdenesTransporte/{id}", await Ordenes.Dto(c, cantidad: 1_000m, remito: remito));
+        var r = await c.PutAsJsonAsync($"/api/Ordenes/{idDetalle}", await Ordenes.Dto(c, cantidad: 1_000m, remito: remito));
         Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
         Assert.True(await VolumenOcupado(c, "TK-101") < antes);
     }
@@ -111,9 +111,9 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
     public async Task Una_orden_anulada_no_se_puede_modificar()
     {
         var c = await Api.ComoAdmin(_f);
-        var (id, remito) = await Ordenes.AltaOk(c);
-        await Ordenes.Cancelar(c, id);
-        var r = await c.PutAsJsonAsync($"/api/OrdenesTransporte/{id}", await Ordenes.Dto(c, remito: remito));
+        var (_, idDetalle, remito) = await Ordenes.AltaCompletaOk(c);
+        await Ordenes.Cancelar(c, idDetalle);
+        var r = await c.PutAsJsonAsync($"/api/Ordenes/{idDetalle}", await Ordenes.Dto(c, remito: remito));
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
     }
 
@@ -129,9 +129,9 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
     public async Task Una_orden_anulada_no_se_puede_replanificar()
     {
         var c = await Api.ComoAdmin(_f);
-        var (id, _) = await Ordenes.AltaOk(c);
-        await Ordenes.Cancelar(c, id);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Replanificar(c, id, "Prueba")).StatusCode);
+        var (idOt, idDetalle, _) = await Ordenes.AltaCompletaOk(c);
+        await Ordenes.Cancelar(c, idDetalle);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Replanificar(c, idOt, "Prueba")).StatusCode);
     }
 
     [Fact]
@@ -189,8 +189,8 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
     public async Task El_motivo_de_cancelacion_no_puede_superar_el_maximo()
     {
         var c = await Api.ComoAdmin(_f);
-        var (id, _) = await Ordenes.AltaOk(c);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Cancelar(c, id, new string('x', 5_001))).StatusCode);
+        var (_, idDetalle, _) = await Ordenes.AltaCompletaOk(c);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Cancelar(c, idDetalle, new string('x', 5_001))).StatusCode);
     }
 
     [Theory]
@@ -199,8 +199,8 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
     public async Task La_cancelacion_exige_un_motivo_no_vacio(string motivo)
     {
         var c = await Api.ComoAdmin(_f);
-        var (id, _) = await Ordenes.AltaOk(c);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Cancelar(c, id, motivo)).StatusCode);
+        var (_, idDetalle, _) = await Ordenes.AltaCompletaOk(c);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Ordenes.Cancelar(c, idDetalle, motivo)).StatusCode);
     }
 
     [Fact]
@@ -225,9 +225,9 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
     {
         var c = await Api.ComoOperador(_f);
         var admin = await Api.ComoAdmin(_f);
-        var (id, remito) = await Ordenes.AltaOk(admin);
+        var (_, idDetalle, remito) = await Ordenes.AltaCompletaOk(admin);
         Assert.True(await IdPor(c, "/api/Planificaciones/pendientes", remito.ToString(), "id_Planificacion") > 0);   // antes figuraba
-        await Ordenes.Cancelar(admin, id);
+        await Ordenes.Cancelar(admin, idDetalle);
         await Assert.ThrowsAsync<InvalidOperationException>(() => IdPor(c, "/api/Planificaciones/pendientes", remito.ToString(), "id_Planificacion"));
     }
 

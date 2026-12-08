@@ -8,8 +8,8 @@ Proyecto Final de la carrera de Ingeniería en Sistemas de Información (Univers
 
 ## Funcionalidades principales
 
-- **Planificación logística:** autorizaciones de descarga (recepción de crudo) y órdenes de entrega (despacho de refinados), con control de capacidad y reserva de volumen en los tanques.
-- **Ciclo de vida de las órdenes:** Planificado, Replanificado (con motivo), Ejecución, Definitivo y Anulado, con reglas de modificación según el estado.
+- **Planificación logística:** autorizaciones de descarga (recepción de crudo) y órdenes de entrega (despacho de refinados) en pantallas separadas con control de capacidad y reserva de volumen en los tanques, y órdenes de transporte independientes que se asocian a una orden existente.
+- **Ciclo de vida de las órdenes:** Borrador (sin OT), Planificado, Replanificado (con motivo), Ejecución, Definitivo y Anulado, con reglas de modificación según el estado.
 - **Registro de pesadas:** identificación del camión por patente o por cámara OCR (simulada), lectura automática de báscula (simulada) o ingreso manual con motivo, tara y bruto según el tipo de orden, tolerancia por producto, cálculo del neto y ticket imprimible.
 - **Reportes y Panel de Control:** movimientos por período y por producto, duración promedio de las órdenes, ocupación por báscula e indicadores del día, siempre calculados sobre datos reales.
 - **Control de acceso:** inicio de sesión con JWT, roles configurables y permisos por pantalla, aplicados tanto en la API como en la interfaz. Todos los usuarios con roles asignados deben utilizar doble factor de autenticación (2FA mediante TOTP con una aplicación autenticadora), independientemente de su rol.

@@ -39,9 +39,18 @@ En total son **269 casos automáticos**: 54 unitarios y 215 de integración. Cad
 
 Levantan la API real (`WebApplicationFactory<Program>`) y la consultan por HTTP contra la base de demostración (ejecutan `reset_demo.sql` antes de cada clase; usar solo con la base de demostración). `OrdenesHelper` es una clase de apoyo que arma las órdenes de prueba; no cuenta casos.
 
+| Batería del informe | Casos | Clases |
+|---|---|---|
+| Migración a SQL Server | **43** | `MaestrosTests` (25) y `MaestrosCrudTests` (18) |
+| Integración de módulos | **50** | `ReportesTests` (11) e `IntegracionModulosTests` (39) |
+| Operaciones de báscula | **26** | `OperacionesBasculaTests` (26) |
+| Seguridad | **49** | `SeguridadTests` (25), `DobleFactorTests` (10) y `SeguridadAccesoTests` (14) |
+| Planificación logística | **47** | `PlanificacionTests` (17) y `PlanificacionOrdenesTests` (30) |
+| **Total de integración** | **215** | |
+
 | Clase | Casos | Qué comprueba |
-|---|---:|---|
-| `MaestrosTests` | 25 | Consultas de maestros por usuario logueado y alta, modificación y baja de tanques y usuarios (validaciones de código, volumen y contraseña) y bloqueo de código, capacidad y baja de un tanque con órdenes asociadas, sin bloquear la corrección de su descripción; el tanque de demostración sin órdenes se edita por completo |
+|---|---|---|
+| `MaestrosTests` | 25 | Consultas de maestros por usuario logueado y alta, modificación y baja de tanques y usuarios (validaciones de código, volumen, contraseña y bloqueo de código y capacidad —pero no de la descripción— cuando el tanque tiene órdenes asociadas) |
 | `MaestrosCrudTests` | 18 | Vehículos, conductores y productos: alta, modificación y baja con sus validaciones (patente repetida, pesos y volumen, razón social, tipo de documento, densidad, tolerancia y bloqueo cuando tienen órdenes asociadas) |
 | `ReportesTests` | 11 | Movimientos por período (validación de fechas, períodos sin movimientos y filtro por tipo de orden), panel de control (KPIs) y exigencia de sesión |
 | `IntegracionModulosTests` | 39 | Bajas lógicas, bloqueos por uso en órdenes/pesadas y validaciones de puestos, básculas (IP, certificado vencido, unicidad, renovación de certificado con pesadas previas) y razones sociales (órdenes y vehículos activos); reportes CU080 a CU083 y KPIs (formato JSON, sesión, períodos sin datos, filtros); alta de órdenes de entrega y validación de la cantidad |
@@ -78,7 +87,7 @@ Son **33 casos manuales**, con los mismos identificadores que la tabla de casos 
 | SEG-03 | CU10-14 | Alta de usuario con un rol | Usuario con rol Administrador de Recepción | Se crea con su rol asignado | Coincide con lo esperado | Aprobado |
 | SEG-04 | CU05-09 | Usuario con permisos limitados | YPF\OPERADOR | Completa la autenticación de doble factor y ve solo Inicio, Gestión de Pesadas y Reportes | Coincide con lo esperado | Aprobado |
 | SEG-05 | CU01-09 | Acceso por URL a una pantalla no permitida | YPF\OPERADOR en /usuarios | “No tiene permiso para ver esta pantalla” | Coincide con lo esperado | Aprobado |
-| SEG-06 | CU060-071 | Permiso por tipo de orden | Usuario Administrador de Recepción | En Planificación ve solo la pestaña de descargas | Coincide con lo esperado | Aprobado |
+| SEG-06 | CU060-071 | Permiso por tipo de orden | Usuario Administrador de Recepción | En el menú ve Autorizaciones de Descarga, pero no Órdenes de Entrega ni Órdenes de Transporte | Coincide con lo esperado | Aprobado |
 | SEG-07 | — | Cierre de la sesión al cerrar la pestaña | Cerrar y volver a abrir el navegador | Solicita nuevamente el inicio de sesión | Coincide con lo esperado | Aprobado |
 | SEG-08 | — | Auditoría con el usuario de la aplicación | Pesada registrada por YPF\OPERADOR | Las columnas de auditoría registran YPF\OPERADOR | Coincide con lo esperado | Aprobado |
 | SEG-09 | CU10-14 | Alta del doble factor | Usuario con un rol asignado y sin 2FA configurado; escanear el QR y confirmar con un código | El sistema exige configurar el autenticador antes de ingresar; luego de confirmar un código válido, permite el acceso y el usuario figura con el doble factor activo, independientemente de su rol | Coincide con lo esperado | Aprobado |

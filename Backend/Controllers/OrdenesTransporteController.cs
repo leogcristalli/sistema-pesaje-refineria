@@ -26,7 +26,6 @@ namespace Backend.Controllers
         private const byte EstadoOtPlanificado = 2;        // t_EstadoOrdenTransporte
         private const byte EstadoOtEnEjecucion = 3;
         private const byte EstadoOtReplanificado = 4;
-        private const decimal CantidadMaximaKg = 99_999_999.99m;
         private const byte UnidadKilos = 1;                // t_UnidadMedida
         private const int LargoMaximoMotivoReplanificacion = 500;
 
@@ -246,13 +245,10 @@ namespace Backend.Controllers
             _context.OrdenTransportes.Add(transporte);
             await _context.SaveChangesAsync();
 
-            var posicion = await _context.Planificaciones
-                .CountAsync(p => p.OrdenTransporte!.Id_OrdenDetalle == detalle.Id_OrdenDetalle) + 1;
-
             _context.Planificaciones.Add(new Planificacion
             {
                 Id_OrdenTransporte = transporte.Id_OrdenTransporte,
-                NroPosicion = posicion,
+                NroPosicion = 1,
                 CantidadPlanificada = cantidad,
                 Id_UnidadMedidaCantidadPlanificada = UnidadKilos,
                 CantidadKG = cantidad,
@@ -279,7 +275,7 @@ namespace Backend.Controllers
             var error = await ValidarOtEditableAsync(transporte, "modificarse");
             if (error != null) return BadRequest(error);
 
-            var (errorDatos, detalle, cantidad) = await ValidarAsync(dto, esAlta: false);
+            var (errorDatos, detalle, cantidad) = await ValidarAsync(dto, esAlta: false, idOtActual: id);
             if (errorDatos != null) return BadRequest(errorDatos);
 
             var idDetalleAnterior = transporte.Id_OrdenDetalle;

@@ -50,12 +50,19 @@ internal static class Ordenes
         var dto = await Dto(c, tipo, cantidad);
         var r = await Alta(c, dto);
         if (!r.IsSuccessStatusCode) throw new InvalidOperationException("El alta de la orden falló: " + await r.Content.ReadAsStringAsync());
-        return (await Datos.IdDe(r), (long)dto["nroRemito"]!);
+        return (await Datos.IdDe(r), await Datos.IdDetalleDe(r), (long)dto["nroRemito"]!);
     }
 
-    public static Task<HttpResponseMessage> Cancelar(HttpClient c, long id, string motivo = "Prueba automatizada") =>
-        Api.Patch(c, $"/api/OrdenesTransporte/{id}/cancelar", new { motivo });
+    /// <summary>Alta que debe salir bien; devuelve el identificador de la OT y el remito usado.</summary>
+    public static async Task<(long Id, long Remito)> AltaOk(HttpClient c, byte tipo = Descarga, decimal cantidad = 1_000m)
+    {
+        var (idOt, _, remito) = await AltaCompletaOk(c, tipo, cantidad);
+        return (idOt, remito);
+    }
 
-    public static Task<HttpResponseMessage> Replanificar(HttpClient c, long id, string motivo, DateTime? fecha = null) =>
-        Api.Patch(c, $"/api/OrdenesTransporte/{id}/replanificar", new { fecha = fecha ?? DateTime.Today.AddDays(7), motivo });
+    public static Task<HttpResponseMessage> Cancelar(HttpClient c, long idDetalle, string motivo = "Prueba automatizada") =>
+        Api.Patch(c, $"/api/Ordenes/{idDetalle}/cancelar", new { motivo });
+
+    public static Task<HttpResponseMessage> Replanificar(HttpClient c, long idOt, string motivo, DateTime? fecha = null) =>
+        Api.Patch(c, $"/api/OrdenesTransporte/{idOt}/replanificar", new { fecha = fecha ?? DateTime.Today.AddDays(7), motivo });
 }

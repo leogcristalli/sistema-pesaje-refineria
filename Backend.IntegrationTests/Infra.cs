@@ -345,4 +345,12 @@ public static class Datos
         using var doc = await Jx.Leer(creada);
         return Jx.Entero(doc.RootElement, "id_OrdenTransporte")!.Value;
     }
+
+    public static async Task<long> IdDetalleDe(HttpResponseMessage creada)
+    {
+        if (!creada.IsSuccessStatusCode)
+            throw new InvalidOperationException($"El alta falló ({(int)creada.StatusCode}): {await creada.Content.ReadAsStringAsync()}");
+        using var doc = await Jx.Leer(creada);
+        return Jx.Entero(doc.RootElement, "id_OrdenDetalle")!.Value;
+    }
 }

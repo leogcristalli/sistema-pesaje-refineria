@@ -40,6 +40,8 @@ El usuario se autentica mediante su ID de red y contraseña (`POST /api/auth/log
 
 La clave de firma se almacena mediante *user-secrets* y no se incorpora al repositorio. Se eligió JWT porque permite validar las peticiones de la API sin mantener una sesión de autenticación tradicional en el servidor.
 
+El flujo de autenticación contempla una etapa adicional cuando el usuario tiene al menos un rol asignado. Después de validar las credenciales, el backend emite un desafío temporal independiente del token de sesión. Este desafío tiene una vigencia limitada y únicamente permite completar la verificación del segundo factor. El JWT de sesión definitivo se entrega después de validar correctamente el código TOTP, evitando que una contraseña válida por sí sola habilite el acceso a los endpoints protegidos.
+
 ### Autenticación de doble factor (2FA)
 
 Se implementó un mecanismo de autenticación de doble factor basado en TOTP (*Time-Based One-Time Password*), conforme al estándar RFC 6238.
@@ -92,7 +94,32 @@ Los valores por defecto y los triggers de auditoría utilizan `dbo.fn_GetCurrent
 
 Como los permisos viajan en el token, los cambios de roles o la baja de un usuario se aplican cuando este vuelve a iniciar sesión.
 
-## 3. Herramientas para la Toma de Decisiones
+## 3. Integración de Hardware y Reconocimiento de Patentes
+
+El sistema incorpora un módulo denominado **Device Connector**, desarrollado en .NET y desacoplado mediante la interfaz `IDeviceConnector`. Esta abstracción permite separar la lógica de negocio de las implementaciones específicas de los dispositivos utilizados durante la operación de pesaje.
+
+### Báscula
+
+La báscula funciona en modo simulado. Su implementación permite generar lecturas de peso para ejecutar y probar el circuito de pesaje sin depender de la conexión física con un dispositivo real.
+
+La lectura se consume mediante la interfaz común del módulo de hardware, manteniendo desacoplado el proceso de registro de pesadas respecto de la implementación del dispositivo.
+
+### Cámara OCR
+
+El reconocimiento de patentes dispone de dos modos de funcionamiento:
+
+- **Simulado:** permite emular la detección de una patente para realizar pruebas del proceso de identificación de vehículos.
+- **Imagen:** utiliza reconocimiento óptico de caracteres (OCR) sobre capturas almacenadas en una carpeta. Este modo se establece como predeterminado.
+
+El modo Imagen combina un mecanismo propio de identificación de caracteres mediante comparación con plantillas de glifos y el motor Tesseract como alternativa cuando el reconocimiento inicial no alcanza el nivel de confianza requerido.
+
+El procesamiento contempla la normalización de las imágenes y de las patentes reconocidas, así como el almacenamiento temporal de resultados para evitar repetir innecesariamente el análisis de una misma captura.
+
+El sistema registra información de diagnóstico del proceso de reconocimiento, incluyendo los resultados obtenidos y los casos en los que es necesario recurrir a Tesseract. La identificación resultante se utiliza para localizar las Órdenes de Transporte correspondientes al vehículo.
+
+Esta implementación permite realizar pruebas con capturas de imágenes sin requerir una cámara física conectada al sistema y mantiene la posibilidad de incorporar una implementación de hardware real mediante la interfaz `IDeviceConnector`, sin modificar los componentes que consumen sus funcionalidades.
+
+## 4. Herramientas para la Toma de Decisiones
 
 El sistema no se limita a registrar las operaciones: transforma los datos de pesaje en información que permite analizar la actividad logística y apoyar la toma de decisiones.
 
@@ -122,8 +149,8 @@ Los indicadores y reportes se calculan a partir de los movimientos registrados e
 - **Qué muestra:** el tiempo promedio transcurrido entre la primera y la última pesada de cada Orden de Transporte, su distribución por rangos y el detalle por orden.
 - **Decisiones que apoya:** permite identificar operaciones que demandan más tiempo, analizar posibles cuellos de botella y evaluar ajustes en la organización de los turnos y en el circuito de ingreso y egreso de vehículos.
 
-### Reporte de Frecuencia de Ocupación por Báscula (CU083)
+### Reporte de Frecuencia de Uso por Báscula (CU083)
 
 - **Para quién:** Gerente de Puesto de Básculas y responsables de mantenimiento.
 - **Qué muestra:** cantidad y porcentaje de pesadas registradas por báscula, incluidas las pesadas de ingreso manual que no utilizaron una báscula.
-- **Decisiones que apoya:** permite comparar la distribución de las pesadas entre básculas, identificar diferencias de utilización y detectar una cantidad elevada de ingresos manuales, que puede justificar la revisión del funcionamiento o la comunicación de los equipos.
+- **Decisiones que apoya:** permite comparar la distribución de las pesadas entre las básculas, identificar diferencias de utilización y detectar una cantidad elevada de ingresos manuales, que puede justificar la revisión del funcionamiento o la comunicación de los equipos. Este indicador representa la frecuencia de utilización y no el tiempo de ocupación de los dispositivos.

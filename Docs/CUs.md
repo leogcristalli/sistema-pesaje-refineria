@@ -194,11 +194,12 @@ La integración contempla los siguientes dispositivos:
 
 - **Báscula:** su funcionamiento es siempre simulado.
 - **Cámara OCR:** dispone de dos modos de funcionamiento:
-  - **Simulado:** permite emular la detección de una patente.
+  - **Simulado:** permite emular la detección de una patente para realizar pruebas del proceso de identificación de vehículos.
   - **Imagen:** utiliza reconocimiento óptico de caracteres (OCR) sobre capturas almacenadas en una carpeta. Este modo se establece como predeterminado.
 
-La interfaz `IDeviceConnector` permite desacoplar la lógica de negocio de la implementación específica de cada dispositivo. De esta manera, un conector de hardware real podría incorporarse implementando la misma interfaz, sin requerir modificaciones en los componentes que consumen sus funcionalidades.
+  El reconocimiento en modo Imagen combina un mecanismo propio de identificación de caracteres mediante comparación con plantillas de glifos y el motor Tesseract como alternativa cuando el reconocimiento inicial no alcanza el nivel de confianza requerido. El procesamiento contempla la normalización de las imágenes y de las patentes reconocidas, así como el almacenamiento temporal de resultados para evitar repetir innecesariamente el análisis de una misma captura.
 
+  El sistema registra información de diagnóstico del proceso de reconocimiento, incluyendo los resultados obtenidos y los casos en los que es necesario recurrir a Tesseract. La identificación resultante se utiliza para localizar las Órdenes de Transporte correspondientes al vehículo.
 ### 3.4. Seguridad
 
 El sistema implementa mecanismos de seguridad basados en:

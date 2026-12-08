@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -82,14 +83,23 @@ namespace Backend.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<object>>> Get()
         {
-            return Ok(await Proyeccion(_context.Usuarios.Where(u => u.Activo).OrderBy(u => u.Id_Usuario)).ToListAsync());
+            return Ok(await Proyeccion(
+                _context.Usuarios
+                    .Where(u => u.Activo)
+                    .OrderBy(u => u.Id_Usuario))
+                .ToListAsync());
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<object>> Get(int id)
         {
-            var item = await Proyeccion(_context.Usuarios.Where(u => u.Id_Usuario == id && u.Activo)).FirstOrDefaultAsync();
-            if (item == null) return NotFound();
+            var item = await Proyeccion(
+                _context.Usuarios.Where(u => u.Id_Usuario == id && u.Activo))
+                .FirstOrDefaultAsync();
+
+            if (item == null)
+                return NotFound();
+
             return Ok(item);
         }
 
@@ -104,12 +114,23 @@ namespace Backend.Controllers
             // El índice único UX_Usuario_IdRed incluye a los usuarios dados de baja.
             var existente = await _context.Usuarios.AsNoTracking()
                 .FirstOrDefaultAsync(u => u.IdRed == datos.IdRed && u.Id_Usuario != idActual);
+
             if (existente != null)
                 return existente.Activo
                     ? $"Ya existe un usuario con el ID de red {datos.IdRed}."
                     : $"El ID de red {datos.IdRed} pertenece a un usuario dado de baja y no puede reutilizarse.";
 
-            if (!await _context.TiposDocumentoIdentidad.AnyAsync(t => t.Id_TipoDocumentoIdentidad == datos.Id_TipoDocumento && t.Activo))
+            // El número de documento debe ser único, incluso entre usuarios dados de baja.
+            var documentoExistente = await _context.Usuarios.AsNoTracking()
+                .FirstOrDefaultAsync(u => u.NroDocumento == datos.NroDocumento && u.Id_Usuario != idActual);
+
+            if (documentoExistente != null)
+                return documentoExistente.Activo
+                    ? $"Ya existe un usuario registrado con el documento {datos.NroDocumento}."
+                    : $"El documento {datos.NroDocumento} pertenece a un usuario dado de baja y no puede reutilizarse.";
+
+            if (!await _context.TiposDocumentoIdentidad.AnyAsync(t =>
+                t.Id_TipoDocumentoIdentidad == datos.Id_TipoDocumento && t.Activo))
                 return "El tipo de documento no existe o no está activo.";
 
             return null;
@@ -123,7 +144,8 @@ namespace Backend.Controllers
                 return BadRequest("La contraseña es obligatoria.");
 
             var error = await ValidarAsync(datos, 0);
-            if (error != null) return BadRequest(error);
+            if (error != null)
+                return BadRequest(error);
 
             var usuario = new Usuario
             {
@@ -134,6 +156,7 @@ namespace Backend.Controllers
                 Id_TipoDocumento = datos.Id_TipoDocumento,
                 Activo = true
             };
+
             usuario.PasswordHash = _hasher.HashPassword(usuario, datos.Password);
 
             _context.Usuarios.Add(usuario);
@@ -147,17 +170,22 @@ namespace Backend.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> Put(int id, UsuarioRequest datos)
         {
-            var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id_Usuario == id && u.Activo);
-            if (usuario == null) return NotFound();
+            var usuario = await _context.Usuarios
+                .FirstOrDefaultAsync(u => u.Id_Usuario == id && u.Activo);
+
+            if (usuario == null)
+                return NotFound();
 
             var error = await ValidarAsync(datos, id);
-            if (error != null) return BadRequest(error);
+            if (error != null)
+                return BadRequest(error);
 
             usuario.IdRed = datos.IdRed;
             usuario.Nombre = datos.Nombre;
             usuario.Apellido = datos.Apellido;
             usuario.NroDocumento = datos.NroDocumento;
             usuario.Id_TipoDocumento = datos.Id_TipoDocumento;
+
             if (!string.IsNullOrWhiteSpace(datos.Password))
                 usuario.PasswordHash = _hasher.HashPassword(usuario, datos.Password);
 
@@ -172,12 +200,16 @@ namespace Backend.Controllers
         [HttpPost("{id}/reiniciar-2fa")]
         public async Task<IActionResult> Reiniciar2fa(int id)
         {
-            var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id_Usuario == id && u.Activo);
-            if (usuario == null) return NotFound();
+            var usuario = await _context.Usuarios
+                .FirstOrDefaultAsync(u => u.Id_Usuario == id && u.Activo);
+
+            if (usuario == null)
+                return NotFound();
 
             usuario.TotpSecreto = null;
             usuario.TotpHabilitado = false;
             usuario.TotpUltimoPaso = null;
+
             await _context.SaveChangesAsync();
             return NoContent();
         }
@@ -185,8 +217,11 @@ namespace Backend.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id_Usuario == id && u.Activo);
-            if (usuario == null) return NotFound();
+            var usuario = await _context.Usuarios
+                .FirstOrDefaultAsync(u => u.Id_Usuario == id && u.Activo);
+
+            if (usuario == null)
+                return NotFound();
 
             if (User.IdUsuario() == id)
                 return BadRequest("No puede darse de baja a sí mismo.");
@@ -196,14 +231,16 @@ namespace Backend.Controllers
 
             usuario.Activo = false;
             await _context.SaveChangesAsync();
+
             return NoContent();
         }
 
-        // GET: api/Usuarios/5/roles  -> ids de los roles activos asignados
+        // GET: api/Usuarios/5/roles -> ids de los roles activos asignados
         [HttpGet("{id}/roles")]
         public async Task<ActionResult<IEnumerable<int>>> GetRoles(int id)
         {
-            if (!await _context.Usuarios.AnyAsync(u => u.Id_Usuario == id && u.Activo)) return NotFound();
+            if (!await _context.Usuarios.AnyAsync(u => u.Id_Usuario == id && u.Activo))
+                return NotFound();
 
             return await _context.UsuarioRoles
                 .Where(ur => ur.Id_Usuario == id && ur.Activo)
@@ -212,26 +249,37 @@ namespace Backend.Controllers
                 .ToListAsync();
         }
 
-        // PUT: api/Usuarios/5/roles  { roles: [1, 7] }
+        // PUT: api/Usuarios/5/roles { roles: [1, 7] }
         // Deja asignados exactamente esos roles (reactiva, agrega o da de baja).
         [HttpPut("{id}/roles")]
         public async Task<IActionResult> PutRoles(int id, RolesUsuarioRequest datos)
         {
-            if (!await _context.Usuarios.AnyAsync(u => u.Id_Usuario == id && u.Activo)) return NotFound();
+            if (!await _context.Usuarios.AnyAsync(u => u.Id_Usuario == id && u.Activo))
+                return NotFound();
 
             var ids = (datos.Roles ?? new List<int>()).Distinct().ToList();
             var validos = await _context.Roles.CountAsync(r => r.Activo && ids.Contains(r.Id_Rol));
+
             if (validos != ids.Count)
                 return BadRequest("Alguno de los roles seleccionados no existe o está dado de baja.");
 
             if (!ids.Contains(RolBase.AdministradorSistema) && await EsUltimoAdministradorAsync(id))
                 return BadRequest("No se puede quitar el rol Administrador de Sistema al último usuario que lo tiene.");
 
-            var existentes = await _context.UsuarioRoles.Where(ur => ur.Id_Usuario == id).ToListAsync();
+            var existentes = await _context.UsuarioRoles
+                .Where(ur => ur.Id_Usuario == id)
+                .ToListAsync();
+
             foreach (var asignacion in existentes)
                 asignacion.Activo = ids.Contains(asignacion.Id_Rol);
+
             foreach (var idRol in ids.Where(r => !existentes.Any(x => x.Id_Rol == r)))
-                _context.UsuarioRoles.Add(new UsuarioRol { Id_Usuario = id, Id_Rol = idRol, Activo = true });
+                _context.UsuarioRoles.Add(new UsuarioRol
+                {
+                    Id_Usuario = id,
+                    Id_Rol = idRol,
+                    Activo = true
+                });
 
             await _context.SaveChangesAsync();
             return NoContent();

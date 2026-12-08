@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { X, Save } from 'lucide-react';
 import agent, { getErrorMessage } from '../../api/agent';
@@ -5,9 +6,12 @@ import MensajeError from '../../common/MensajeError';
 
 const UsuarioForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
     const [loading, setLoading] = useState(false);
-    // Error a mostrar dentro del formulario (en lugar de setError()).
     const [error, setError] = useState('');
-    useEffect(() => { if (isOpen) setError(''); }, [isOpen]);
+
+    useEffect(() => {
+        if (isOpen) setError('');
+    }, [isOpen]);
+
     const [formData, setFormData] = useState({
         idRed: '',
         nombre: '',
@@ -16,15 +20,16 @@ const UsuarioForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
         password: '',
         id_TipoDocumento: ''
     });
-    // Opciones reales de t_TipoDocumentoIdentidad.
+
     const [tiposDocumento, setTiposDocumento] = useState([]);
-    // Roles disponibles (activos) y los asignados al usuario (t_UsuarioRol).
     const [roles, setRoles] = useState([]);
     const [rolesSeleccionados, setRolesSeleccionados] = useState([]);
 
     useEffect(() => {
         if (!isOpen) return;
+
         setRolesSeleccionados([]);
+
         Promise.all([
             agent.Roles.list(),
             initialValues ? agent.Usuarios.roles(initialValues.id_Usuario) : Promise.resolve([]),
@@ -33,11 +38,17 @@ const UsuarioForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
             setRoles(todos);
             setRolesSeleccionados(asignados);
             setTiposDocumento(tipos);
-        }).catch(error => setError(getErrorMessage(error, 'No se pudieron cargar los roles y los tipos de documento.')));
+        }).catch(error =>
+            setError(getErrorMessage(error, 'No se pudieron cargar los roles y los tipos de documento.'))
+        );
     }, [isOpen, initialValues]);
 
     const toggleRol = (idRol) => {
-        setRolesSeleccionados(prev => prev.includes(idRol) ? prev.filter(id => id !== idRol) : [...prev, idRol]);
+        setRolesSeleccionados(prev =>
+            prev.includes(idRol)
+                ? prev.filter(id => id !== idRol)
+                : [...prev, idRol]
+        );
     };
 
     useEffect(() => {
@@ -49,7 +60,9 @@ const UsuarioForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
                     apellido: initialValues.apellido || '',
                     nroDocumento: initialValues.nroDocumento || '',
                     password: '',
-                    id_TipoDocumento: initialValues.id_TipoDocumento ? String(initialValues.id_TipoDocumento) : ''
+                    id_TipoDocumento: initialValues.id_TipoDocumento
+                        ? String(initialValues.id_TipoDocumento)
+                        : ''
                 });
             } else {
                 setFormData({
@@ -73,8 +86,8 @@ const UsuarioForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
         e.preventDefault();
         setError('');
         setLoading(true);
+
         try {
-            // Solo los datos editables: el backend no acepta id, activo ni hash.
             const payload = {
                 idRed: formData.idRed,
                 nombre: formData.nombre,
@@ -85,6 +98,7 @@ const UsuarioForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
             };
 
             let idUsuario;
+
             if (initialValues) {
                 await agent.Usuarios.update(initialValues.id_Usuario, payload);
                 idUsuario = initialValues.id_Usuario;
@@ -92,6 +106,7 @@ const UsuarioForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
                 const creado = await agent.Usuarios.create(payload);
                 idUsuario = creado.id_Usuario;
             }
+
             await agent.Usuarios.asignarRoles(idUsuario, rolesSeleccionados);
             onSuccess();
             onClose();
@@ -106,23 +121,27 @@ const UsuarioForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-            <div className="bg-white rounded-lg shadow-xl w-full max-w-lg mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-                <div className="bg-blue-600 px-6 py-4 flex justify-between items-center">
-                    <h3 className="text-xl font-bold text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-3">
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-lg mx-4 overflow-y-auto max-h-[90vh] animate-in fade-in zoom-in-95 duration-200">
+
+                <div className="bg-blue-600 px-5 py-3 flex justify-between items-center sticky top-0 z-10">
+                    <h3 className="text-lg font-bold text-white">
                         {initialValues ? 'Editar Usuario' : 'Nuevo Usuario'}
                     </h3>
+
                     <button onClick={onClose} className="text-white hover:text-blue-100">
-                        <X size={24} />
+                        <X size={22} />
                     </button>
                 </div>
 
-                <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
+                <form onSubmit={handleSubmit} className="p-5 space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
                         <div className="col-span-2">
-                             <label className="block text-sm font-medium text-gray-700">ID Red (Login)</label>
-                            <input 
-                                type="text" 
+                            <label className="block text-sm font-medium text-gray-700">
+                                ID Red (Login)
+                            </label>
+                            <input
+                                type="text"
                                 name="idRed"
                                 value={formData.idRed}
                                 onChange={handleChange}
@@ -136,9 +155,11 @@ const UsuarioForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700">Nombre</label>
-                            <input 
-                                type="text" 
+                            <label className="block text-sm font-medium text-gray-700">
+                                Nombre
+                            </label>
+                            <input
+                                type="text"
                                 name="nombre"
                                 value={formData.nombre}
                                 onChange={handleChange}
@@ -152,9 +173,11 @@ const UsuarioForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700">Apellido</label>
-                            <input 
-                                type="text" 
+                            <label className="block text-sm font-medium text-gray-700">
+                                Apellido
+                            </label>
+                            <input
+                                type="text"
                                 name="apellido"
                                 value={formData.apellido}
                                 onChange={handleChange}
@@ -168,7 +191,9 @@ const UsuarioForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700">Tipo de Documento</label>
+                            <label className="block text-sm font-medium text-gray-700">
+                                Tipo de Documento
+                            </label>
                             <select
                                 name="id_TipoDocumento"
                                 value={formData.id_TipoDocumento}
@@ -178,15 +203,22 @@ const UsuarioForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
                             >
                                 <option value="">Seleccione...</option>
                                 {tiposDocumento.map(t => (
-                                    <option key={t.id_TipoDocumentoIdentidad} value={t.id_TipoDocumentoIdentidad}>{t.descripcion}</option>
+                                    <option
+                                        key={t.id_TipoDocumentoIdentidad}
+                                        value={t.id_TipoDocumentoIdentidad}
+                                    >
+                                        {t.descripcion}
+                                    </option>
                                 ))}
                             </select>
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700">Nro Documento</label>
-                            <input 
-                                type="text" 
+                            <label className="block text-sm font-medium text-gray-700">
+                                Nro Documento
+                            </label>
+                            <input
+                                type="text"
                                 name="nroDocumento"
                                 value={formData.nroDocumento}
                                 onChange={handleChange}
@@ -200,7 +232,9 @@ const UsuarioForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
                         </div>
 
                         <div className="col-span-2">
-                            <label className="block text-sm font-medium text-gray-700">Contraseña</label>
+                            <label className="block text-sm font-medium text-gray-700">
+                                Contraseña
+                            </label>
                             <input
                                 type="password"
                                 name="password"
@@ -218,9 +252,13 @@ const UsuarioForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                             Roles asignados ({rolesSeleccionados.length})
                         </label>
-                        <div className="max-h-48 overflow-y-auto border border-gray-200 rounded-md divide-y divide-gray-100">
+
+                        <div className="max-h-40 overflow-y-auto border border-gray-200 rounded-md divide-y divide-gray-100">
                             {roles.map((r) => (
-                                <label key={r.id_Rol} className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-gray-50">
+                                <label
+                                    key={r.id_Rol}
+                                    className="flex items-center gap-2 px-3 py-1 text-sm hover:bg-gray-50"
+                                >
                                     <input
                                         type="checkbox"
                                         checked={rolesSeleccionados.includes(r.id_Rol)}
@@ -229,27 +267,35 @@ const UsuarioForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
                                     <span>{r.descripcion}</span>
                                 </label>
                             ))}
+
                             {roles.length === 0 && (
-                                <p className="px-3 py-2 text-sm text-gray-400">No hay roles disponibles.</p>
+                                <p className="px-3 py-2 text-sm text-gray-400">
+                                    No hay roles disponibles.
+                                </p>
                             )}
                         </div>
+
                         {rolesSeleccionados.length === 0 && (
-                            <p className="text-xs text-amber-600 mt-1">Sin roles, el usuario no podrá iniciar sesión.</p>
+                            <p className="text-xs text-amber-600 mt-1">
+                                Sin roles, el usuario no podrá iniciar sesión.
+                            </p>
                         )}
                     </div>
 
-                    <MensajeError mensaje={error} />
+                    <div className="text-xs **:text-xs">
+                        <MensajeError mensaje={error} />
+                    </div>
 
-
-                    <div className="flex justify-end pt-4 gap-3">
-                        <button 
+                    <div className="flex justify-end pt-2 gap-3">
+                        <button
                             type="button"
                             onClick={onClose}
-                            className="px-4 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 bg "
+                            className="px-4 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50"
                         >
                             Cancelar
                         </button>
-                        <button 
+
+                        <button
                             type="submit"
                             disabled={loading}
                             className="px-4 py-2 bg-blue-600 border border-transparent rounded-md shadow-sm text-sm font-medium text-white hover:bg-blue-700 flex items-center gap-2"

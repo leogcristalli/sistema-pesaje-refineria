@@ -4,7 +4,7 @@
 
 ## 1. Objetivo y alcance
 
-Verificar que el sistema cumple las reglas de negocio de la especificación (`Docs/CUs.md`) y las condiciones de seguridad, antes de la puesta en marcha. Cubre los módulos de acceso y seguridad, pesadas, planificación logística, maestros y reportes. El hardware (básculas y cámaras) se prueba a través del Device Connector simulado.
+Verificar que el sistema cumple las reglas de negocio de la especificación (`Docs/CUs.md`) y las condiciones de seguridad, antes de la puesta en marcha. Cubre los módulos de acceso y seguridad, pesadas, planificación logística, maestros y reportes. El hardware se prueba mediante la abstracción Device Connector. La báscula utiliza el conector simulado, mientras que la cámara admite un modo simulado y un modo de reconocimiento a partir de imágenes, que permite verificar la identificación de patentes mediante OCR.
 
 ## 2. Estrategia
 

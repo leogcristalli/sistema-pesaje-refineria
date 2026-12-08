@@ -25,8 +25,9 @@ const MainLayout = () => {
             group: "Operaciones", items: [
                 { path: "/", label: "Inicio", icon: <LayoutDashboard size={20} /> },
                 { path: "/pesadas", label: "Gestión de Pesadas", icon: <Scale size={20} /> },
+                { path: "/autorizaciones-descarga", label: "Autorizaciones de Descarga", icon: <FileText size={20} /> },
+                { path: "/ordenes-entrega", label: "Órdenes de Entrega", icon: <Package size={20} /> },
                 { path: "/ordenes-transporte", label: "Órdenes de Transporte", icon: <Truck size={20} /> },
-                { path: "/planificacion", label: "Planificación Logística", icon: <FileText size={20} /> },
                 { path: "/reportes", label: "Reportes & Métricas", icon: <BarChart2 size={20} /> },
             ]
         },

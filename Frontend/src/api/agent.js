@@ -82,9 +82,17 @@ const Hardware = {
     detectarPatente: (idDispositivo, archivo) =>
         requests.post(`/Hardware/dispositivos/${idDispositivo}/detectar${archivo ? `?archivo=${encodeURIComponent(archivo)}` : ''}`),
 };
+const Ordenes = {
+    list: (tipo) => requests.get(tipo ? `/Ordenes?tipo=${tipo}` : '/Ordenes'),
+    disponibles: () => requests.get('/Ordenes/disponibles'),
+    details: (idDetalle) => requests.get(`/Ordenes/${idDetalle}`),
+    create: (body) => requests.post('/Ordenes', body),
+    update: (idDetalle, body) => requests.put(`/Ordenes/${idDetalle}`, body),
+    cancelar: (idDetalle, motivo) => requests.patch(`/Ordenes/${idDetalle}/cancelar`, { motivo }),
+    delete: (idDetalle) => requests.del(`/Ordenes/${idDetalle}`),
+};
 const OrdenesTransporte = {
     ...createCrud('/OrdenesTransporte'),
-    cancelar: (id, motivo) => requests.patch(`/OrdenesTransporte/${id}/cancelar`, { motivo }),
     replanificar: (id, fecha, motivo) => requests.patch(`/OrdenesTransporte/${id}/replanificar`, { fecha, motivo }),
     byPatente: (patente) => requests.get(`/OrdenesTransporte/ByPatente/${patente}`),
 };
@@ -139,6 +147,7 @@ export default {
     PuntosMenu,
     Roles,
     Hardware,
+    Ordenes,
     OrdenesTransporte,
     Planificaciones,
     Pesadas,

@@ -24,7 +24,8 @@ export const PUNTOS = {
 export const PUNTOS_POR_RUTA = {
     '/pesadas': [PUNTOS.PESADAS],
     '/ordenes-transporte': [PUNTOS.ORDENES_TRANSPORTE],
-    '/planificacion': [PUNTOS.AUTORIZACIONES_DESCARGA, PUNTOS.ORDENES_ENTREGA],
+    '/autorizaciones-descarga': [PUNTOS.AUTORIZACIONES_DESCARGA],
+    '/ordenes-entrega': [PUNTOS.ORDENES_ENTREGA],
     '/reportes': [PUNTOS.REPORTES],
     '/vehiculos': [PUNTOS.VEHICULOS],
     '/conductores': [PUNTOS.CONDUCTORES],

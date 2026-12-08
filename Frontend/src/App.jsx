@@ -18,7 +18,7 @@ import DispositivosPage from './features/masters/DispositivosPage';
 import PuestosPage from './features/masters/PuestosPage';
 import PuntosMenuPage from './features/masters/PuntosMenuPage';
 import RolesPage from './features/masters/RolesPage';
-import AutorizacionesPage from './features/planificacion/AutorizacionesPage';
+import OrdenesComercialesPage from './features/planificacion/OrdenesComercialesPage';
 import ReportesPage from './features/reportes/ReportesPage';
 import AyudaPage from './features/masters/AyudaPage';
 
@@ -41,8 +41,9 @@ function App() {
 
         {/* Operaciones */}
         {pantalla('pesadas', <PesadasPage />)}
+        {pantalla('autorizaciones-descarga', <OrdenesComercialesPage tipoOrden="descarga" />)}
+        {pantalla('ordenes-entrega', <OrdenesComercialesPage tipoOrden="despacho" />)}
         {pantalla('ordenes-transporte', <OrdenesTransportePage />)}
-        {pantalla('planificacion', <AutorizacionesPage />)}
         {pantalla('reportes', <ReportesPage />)}
 
         {/* Maestros */}

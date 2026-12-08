@@ -12,8 +12,9 @@ import { rutaPermitida } from '../../auth/puntosMenu';
 // (mismo criterio que el menú lateral: PUNTOS_POR_RUTA).
 const ACCESOS_RAPIDOS = [
     { to: '/pesadas', label: 'Nueva Pesada', icon: Scale, color: 'bg-blue-50 text-blue-600' },
+    { to: '/autorizaciones-descarga', label: 'Descargas', icon: FileText, color: 'bg-cyan-50 text-cyan-600' },
+    { to: '/ordenes-entrega', label: 'Entregas', icon: FileText, color: 'bg-emerald-50 text-emerald-600' },
     { to: '/ordenes-transporte', label: 'Órdenes OT', icon: Truck, color: 'bg-purple-50 text-purple-600' },
-    { to: '/planificacion', label: 'Planificación', icon: FileText, color: 'bg-emerald-50 text-emerald-600' },
     { to: '/reportes', label: 'Reportes', icon: BarChart2, color: 'bg-orange-50 text-orange-600' },
 ];
 

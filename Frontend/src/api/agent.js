@@ -76,9 +76,11 @@ const PuntosMenu = createCrud('/PuntosMenu');
 const Roles = createCrud('/Roles');
 const Hardware = {
     estado: () => requests.get('/Hardware/estado'),
+    imagenes: () => requests.get('/Hardware/imagenes'),
     leerPeso: (idBascula, idPlanificacion, desvioPorc = 0) =>
         requests.get(`/Hardware/basculas/${idBascula}/peso?idPlanificacion=${idPlanificacion}&desvioPorc=${desvioPorc}`),
-    detectarPatente: (idDispositivo) => requests.post(`/Hardware/dispositivos/${idDispositivo}/detectar`),
+    detectarPatente: (idDispositivo, archivo) =>
+        requests.post(`/Hardware/dispositivos/${idDispositivo}/detectar${archivo ? `?archivo=${encodeURIComponent(archivo)}` : ''}`),
 };
 const OrdenesTransporte = {
     ...createCrud('/OrdenesTransporte'),

@@ -66,6 +66,10 @@ namespace Backend.Controllers
         public async Task<ActionResult<OrdenTransporte>> GetByPatente(string patente)
         {
             var buscada = patente.Trim();
+            // CU077-RN01: la patente es alfanumérica y tiene hasta 12 caracteres.
+            if (buscada.Length is 0 or > 12 || !buscada.All(char.IsAsciiLetterOrDigit))
+                return BadRequest("La patente debe ser alfanumérica y tener hasta 12 caracteres.");
+
             var pendientes = _context.PendientesDePesaje();
 
             var item = await _context.OrdenTransportes
@@ -144,12 +148,50 @@ namespace Backend.Controllers
 
             if (!await _context.Productos.AnyAsync(p => p.Id_Producto == dto.Id_Producto && p.Activo))
                 return "El producto no existe o está dado de baja.";
-            if (!await _context.RazonesSociales.AnyAsync(r => r.Id_RazonSocial == dto.Id_RazonSocialCliente && r.Activo))
+            var clienteProveedor = await _context.RazonesSociales.AsNoTracking()
+                .FirstOrDefaultAsync(r => r.Id_RazonSocial == dto.Id_RazonSocialCliente && r.Activo);
+            if (clienteProveedor == null)
                 return esDescarga ? "El proveedor no existe o está dado de baja." : "El cliente no existe o está dado de baja.";
-            if (!await _context.RazonesSociales.AnyAsync(r => r.Id_RazonSocial == dto.Id_RazonSocialTransportista && r.Activo))
+            // CU061-RN05 / CU067-RN05: la razón social tiene que tener el rol que corresponde al tipo de orden.
+            if (esDescarga && !clienteProveedor.EsProveedor)
+                return $"{clienteProveedor.Descripcion} no está registrada como proveedor.";
+            if (!esDescarga && !clienteProveedor.EsCliente)
+                return $"{clienteProveedor.Descripcion} no está registrada como cliente.";
+
+            var transportista = await _context.RazonesSociales.AsNoTracking()
+                .FirstOrDefaultAsync(r => r.Id_RazonSocial == dto.Id_RazonSocialTransportista && r.Activo);
+            if (transportista == null)
                 return "El transportista no existe o está dado de baja.";
-            if (!await _context.Vehiculos.AnyAsync(v => v.Id_Vehiculo == dto.Id_Vehiculo && v.Activo))
+            // CU073-RN03: el transportista tiene que tener el rol de transportista.
+            if (!transportista.EsTransportista)
+                return $"{transportista.Descripcion} no está registrada como transportista.";
+
+            var vehiculo = await _context.Vehiculos.AsNoTracking()
+                .FirstOrDefaultAsync(v => v.Id_Vehiculo == dto.Id_Vehiculo && v.Activo);
+            if (vehiculo == null)
                 return "El vehículo no existe o está dado de baja.";
+            // CU073-RN05: el vehículo tiene que pertenecer al transportista elegido.
+            if (vehiculo.Id_RazonSocial != transportista.Id_RazonSocial)
+                return $"El vehículo {vehiculo.PatenteChasis} no pertenece al transportista {transportista.Descripcion}.";
+            // CU073-RN11: la cantidad no puede superar la capacidad de carga del vehículo
+            // (peso máximo menos peso sin carga).
+            var capacidadKg = vehiculo.PesoMaximo - vehiculo.PesoSinCargas;
+            if (dto.Cantidad > capacidadKg)
+                return $"La cantidad ({dto.Cantidad:N2} kg) supera la capacidad de carga del vehículo {vehiculo.PatenteChasis} " +
+                       $"({capacidadKg:N2} kg: peso máximo menos peso sin carga).";
+            // CU073-RN04: un vehículo no puede estar en dos órdenes de transporte abiertas a la vez
+            // (Planificado, Replanificado o en Ejecución). Al modificar, se excluye la propia orden.
+            var otAbierta = await _context.OrdenTransportes
+                .Where(ot => ot.Id_Vehiculo == dto.Id_Vehiculo && ot.Activo
+                    && ot.Id_OrdenDetalle != idOrdenDetalleActual
+                    && (ot.Id_EstadoOrdenTransporte == EstadoOtPlanificado
+                        || ot.Id_EstadoOrdenTransporte == EstadoOtEnEjecucion
+                        || ot.Id_EstadoOrdenTransporte == EstadoOtReplanificado))
+                .Select(ot => (long?)ot.Id_OrdenTransporte)
+                .FirstOrDefaultAsync();
+            if (otAbierta != null)
+                return $"El vehículo {vehiculo.PatenteChasis} ya está asignado a la orden de transporte OT-{otAbierta}, que sigue abierta.";
+
             if (!await _context.Conductores.AnyAsync(c => c.Id_Conductor == dto.Id_Conductor && c.Activo))
                 return "El conductor no existe o está dado de baja.";
 
@@ -241,6 +283,11 @@ namespace Backend.Controllers
         {
             var tipoOrden = dto.Id_TipoOrden == TipoOrdenDescarga ? TipoOrdenDescarga : TipoOrdenEntrega;
             if (!PuedeOperar(tipoOrden)) return SinPermisoTipo(tipoOrden);
+
+            // CU061 / CU067 / CU073-RN03: la fecha planificada no puede ser anterior a hoy.
+            // (La modificación no cambia la fecha: se cambia con Replanificar, que ya lo controla.)
+            if (dto.Fecha.Date < DateTime.Today)
+                return BadRequest("La fecha planificada no puede ser anterior a hoy.");
 
             var error = await ValidarAsync(dto, tipoOrden);
             if (error != null) return BadRequest(error);

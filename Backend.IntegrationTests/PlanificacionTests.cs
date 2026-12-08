@@ -178,15 +178,7 @@ public class PlanificacionTests : IClassFixture<CilpFactory>
         Assert.Equal(base0, BaseDatos.Escalar<decimal>("SELECT VolumenOcupado_Tanque FROM dbo.t_Tanque WHERE Codigo_Tanque = 'TK-101'"));
     }
 
-    private static async Task<object> DtoDescarga(HttpClient c, decimal cantidad, long remito) => new
-    {
-        id_Producto = await IdPor(c, "/api/Productos", "Petróleo Crudo", "id_Producto"),
-        id_RazonSocialCliente = await IdPor(c, "/api/RazonesSociales", "Petrolera Cuenca", "id_RazonSocial"),
-        id_RazonSocialTransportista = await IdPor(c, "/api/RazonesSociales", "Transportes Patag", "id_RazonSocial"),
-        id_Vehiculo = await IdPor(c, "/api/Vehiculos", "AF789HJ", "id_Vehiculo"),
-        id_Conductor = await IdPor(c, "/api/Conductores", "31789456", "id_Conductor"),
-        id_PuestoExpedicionRecepcion = await IdPor(c, "/api/Puestos", "Acceso Norte", "id_PuestoExpedicionRecepcion"),
-        nroRemito = remito, cantidad, fecha = DateTime.Today.AddDays(2), id_TipoOrden = (byte)2,
-        id_Tanque = await IdPor(c, "/api/Tanques", "TK-101", "id_Tanque")
-    };
+    /// <summary>Cuerpo del PUT: mismos datos del alta (incluido el vehículo que se usó para ese remito).</summary>
+    private static async Task<object> DtoDescarga(HttpClient c, decimal cantidad, long remito) =>
+        await Ordenes.Dto(c, Ordenes.Descarga, cantidad, remito);
 }

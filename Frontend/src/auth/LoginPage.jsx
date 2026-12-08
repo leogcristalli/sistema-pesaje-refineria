@@ -197,7 +197,9 @@ const LoginPage = () => {
                 {paso === 'enrolar' && enrolamiento && (
                     <form onSubmit={handleCodigo} className="p-5 sm:p-8 space-y-4">
                         <p className="text-sm text-slate-600">
-                            Su perfil requiere <strong>doble factor de autenticación</strong>. Configúrelo una sola vez:
+                            Por motivos de seguridad, todos los usuarios deben configurar el
+                            <strong> doble factor de autenticación</strong> antes de acceder al sistema.
+                            Esta configuración se realiza una sola vez.
                         </p>
                         <ol className="text-xs text-slate-600 space-y-1.5 list-decimal pl-4">
                             <li>Instale una aplicación autenticadora en su teléfono (Google Authenticator, Microsoft Authenticator o Authy).</li>

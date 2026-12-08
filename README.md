@@ -1,3 +1,5 @@
+
+
 # CILP — Sistema de Gestión y Automatización de Pesajes
 
 Aplicación web para planificar, ejecutar y auditar el pesaje de camiones que ingresan y egresan de una refinería, desde la orden de transporte hasta el ticket de báscula y los reportes de gestión.
@@ -10,7 +12,7 @@ Proyecto Final de la carrera de Ingeniería en Sistemas de Información (Univers
 - **Ciclo de vida de las órdenes:** Planificado, Replanificado (con motivo), Ejecución, Definitivo y Anulado, con reglas de modificación según el estado.
 - **Registro de pesadas:** identificación del camión por patente o por cámara OCR (simulada), lectura automática de báscula (simulada) o ingreso manual con motivo, tara y bruto según el tipo de orden, tolerancia por producto, cálculo del neto y ticket imprimible.
 - **Reportes y Panel de Control:** movimientos por período y por producto, duración promedio de las órdenes, ocupación por báscula e indicadores del día, siempre calculados sobre datos reales.
-- **Control de acceso:** inicio de sesión con JWT, roles configurables y permisos por pantalla, aplicados tanto en la API como en la interfaz. Los perfiles administrativos usan además doble factor de autenticación (TOTP con aplicación autenticadora).
+- **Control de acceso:** inicio de sesión con JWT, roles configurables y permisos por pantalla, aplicados tanto en la API como en la interfaz. Todos los usuarios con roles asignados deben utilizar doble factor de autenticación (2FA mediante TOTP con una aplicación autenticadora), independientemente de su rol.
 - **Auditoría:** cada alta y modificación registra fecha y usuario de la aplicación.
 - **Administración de maestros:** vehículos, conductores, productos, razones sociales, básculas, tanques, puestos, dispositivos de detección, roles y usuarios, con protección de integridad para registros utilizados en órdenes o pesadas.
 
@@ -39,7 +41,8 @@ flowchart LR
     end
 
     subgraph Hardware
-        SIM["SimulatedDeviceConnector<br/>básculas y cámaras OCR"]
+        SIM["SimulatedDeviceConnector<br/>básculas y cámara simulada"]
+        IMG["ImagenDeviceConnector<br/>OCR de patentes (Tesseract)"]
     end
 
     subgraph SQL["SQL Server · BalanzaCILP"]
@@ -55,6 +58,7 @@ flowchart LR
     CTRL --> EF
     CTRL --> DEV
     DEV -.-> SIM
+    DEV -.-> IMG
     EF -- "al abrir la conexión" --> CTX
     EF --> TAB
     TAB --> TRG
@@ -66,8 +70,9 @@ flowchart LR
 
 - **Esquema versionado con SSDT, sin migrations.** La base de datos se define en un proyecto de SQL Server incluido en el repositorio, que es la fuente de verdad del esquema. El backend solo mapea las tablas con Entity Framework Core: no usa migrations ni `EnsureCreated`. La publicación compara el `.dacpac` con la base y aplica las diferencias.
 - **RBAC por punto de menú con JWT.** Cada pantalla es un punto de menú, cada rol tiene puntos asignados y un usuario puede tener varios roles. El token incluye los puntos del usuario; la API los exige con el atributo `[Permiso]` (403 si faltan) y el frontend solo oculta lo que el usuario no puede usar.
+- **Autenticación y autorización.** El inicio de sesión utiliza JWT y autorización basada en roles y puntos de menú (RBAC). El doble factor es obligatorio para todos los usuarios con roles asignados, independientemente de su rol. El segundo factor utiliza TOTP (RFC 6238), con configuración inicial mediante código QR, verificación en cada ingreso y protección contra la reutilización de códigos. El token temporal del desafío 2FA está aislado del token de sesión y no permite acceder a los endpoints protegidos.
 - **Auditoría por usuario vía `CONTEXT_INFO` y triggers.** Un interceptor de EF Core ejecuta `dbo.pr_context_save` con el ID de red del token en cada apertura de conexión. Los valores por defecto y los triggers leen ese contexto con `dbo.fn_GetCurrentUser()`, de modo que cada registro queda a nombre de la persona y no de la cuenta técnica del servidor.
-- **Device Connector detrás de `IDeviceConnector`.** La lectura de básculas y la detección de patentes se abstraen en una interfaz. La versión incluida es un simulador; integrar equipos reales consiste en implementar la misma interfaz y cambiar `Hardware:Modo` en la configuración.
+- **Device Connector detrás de `IDeviceConnector`.** La lectura de básculas y la detección de patentes se abstraen en una interfaz. Incluye `SimulatedDeviceConnector` (básculas y cámara simuladas) e `ImagenDeviceConnector` (`Hardware:Modo = "Imagen"`), que lee capturas de `Backend/camaras/` con Tesseract, tolera errores de OCR contra las órdenes pendientes y genera automáticamente imágenes para vehículos sin captura.
 - **Validación de pesadas automáticas contra la lectura de la báscula.** Una pesada se registra como automática solo si el peso coincide exactamente con la última lectura de esa báscula para esa orden, y la lectura se consume al usarse. Cualquier valor tipeado o editado se registra como ingreso manual con motivo obligatorio.
 - **Scripts de demo idempotentes.** Los datos de sistema se cargan con `MERGE` en cada publicación, los datos iniciales solo insertan lo que falta y los scripts de demostración pueden ejecutarse repetidamente sin duplicar datos; `reset_demo.sql` devuelve la demo a su estado inicial.
 
@@ -77,20 +82,26 @@ Requisitos: SQL Server (Express o LocalDB), .NET SDK 10, Node.js LTS, `sqlcmd` y
 
 1. **Publicar la base de datos:** publicar `Database/Balanza.CILP.DataBase` con el perfil `Balanza.CILP.DataBase.publish.xml`, que crea la base `BalanzaCILP` en `.\SQLEXPRESS`.
 2. **Cargar los datos de demostración**, desde la raíz del repositorio:
-   ```
+
+   ```powershell
    sqlcmd -S .\SQLEXPRESS -E -d BalanzaCILP -f 65001 -b -i Database\Balanza.CILP.DataBase\scripts\testdata\seed_demo.sql
    ```
+
 3. **Configurar y ejecutar el backend**, desde `Backend/` en PowerShell:
+
    ```powershell
    dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.\SQLEXPRESS;Database=BalanzaCILP;Trusted_Connection=True;TrustServerCertificate=True"
    $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); dotnet user-secrets set "Jwt:Key" ([Convert]::ToBase64String($b))
    dotnet run --launch-profile http
    ```
+
 4. **Ejecutar el frontend**, desde `Frontend/`:
-   ```
+
+   ```powershell
    npm install
    npm run dev
    ```
+
    La aplicación queda disponible en `http://localhost:5173`.
 
 Usuarios de demostración (contraseña `Demo1234!`):
@@ -100,14 +111,16 @@ Usuarios de demostración (contraseña `Demo1234!`):
 | `YPF\ADMIN` | Todos los roles y pantallas |
 | `YPF\OPERADOR` | Inicio, Gestión de Pesadas y Reportes |
 
+Ambos usuarios deben configurar el doble factor de autenticación durante su primer ingreso, si todavía no lo tienen habilitado. Una vez configurado, deberán ingresar un código válido de su aplicación autenticadora cada vez que inicien sesión.
+
 ## Estructura del repositorio
 
-```
+```text
 ├── Backend/            API REST en ASP.NET Core
 │   ├── Auth/           Atributo [Permiso] y catálogo de puntos de menú
 │   ├── Controllers/    Endpoints por recurso
 │   ├── Data/           AppDbContext y consultas de pesaje
-│   ├── Hardware/       IDeviceConnector y simulador
+│   ├── Hardware/       IDeviceConnector, simulador y conector OCR por imágenes
 │   ├── Infrastructure/ Interceptor de auditoría y manejo de errores de FK
 │   └── Models/         Entidades mapeadas a las tablas t_*
 ├── Backend.Tests/            Pruebas unitarias del doble factor (xUnit)
@@ -135,3 +148,4 @@ Usuarios de demostración (contraseña `Demo1234!`):
 - [Especificación funcional](Docs/CUs.md): casos de uso y reglas de negocio.
 - [Justificación de tecnologías](Docs/Justificacion_Tecnologia.md): elección del stack y herramientas para la toma de decisiones.
 - [Diagrama entidad-relación](Docs/DER.png): modelo de datos. Corresponde a una etapa anterior del diseño y puede no coincidir exactamente con el esquema actual; la referencia vigente es `Database/Balanza.CILP.DataBase/tables`.
+

@@ -12,12 +12,24 @@ internal static class Ordenes
     public static async Task<Dictionary<string, object?>> Dto(HttpClient c, byte tipo = Descarga, decimal cantidad = 1_000m, long? remito = null)
     {
         var descarga = tipo == Descarga;
+
+        // Si el remito ya se dio de alta (modificaciones), se mantiene el vehículo con el que quedó la orden;
+        // si no, se parte del vehículo habitual y el alta cambia a otro si ese está ocupado por una orden del seed.
+        long vehiculoOrden = 0, transportistaOrden = 0;
+        var recordada = remito is { } rm && Datos.TryAsignacionDeRemito(rm, out vehiculoOrden, out transportistaOrden);
+        var idVehiculo = recordada
+            ? vehiculoOrden
+            : await Datos.IdPor(c, "/api/Vehiculos", descarga ? "AF789HJ" : "AD345MN", "id_Vehiculo");
+        var idTransportista = recordada
+            ? transportistaOrden
+            : await Datos.IdPor(c, "/api/RazonesSociales", "Transportes Patag", "id_RazonSocial");
+
         return new Dictionary<string, object?>
         {
             ["id_Producto"] = await Datos.IdPor(c, "/api/Productos", descarga ? "Petróleo Crudo" : "Nafta", "id_Producto"),
             ["id_RazonSocialCliente"] = await Datos.IdPor(c, "/api/RazonesSociales", descarga ? "Petrolera Cuenca" : "Estaciones", "id_RazonSocial"),
-            ["id_RazonSocialTransportista"] = await Datos.IdPor(c, "/api/RazonesSociales", "Transportes Patag", "id_RazonSocial"),
-            ["id_Vehiculo"] = await Datos.IdPor(c, "/api/Vehiculos", descarga ? "AF789HJ" : "AD345MN", "id_Vehiculo"),
+            ["id_RazonSocialTransportista"] = idTransportista,
+            ["id_Vehiculo"] = idVehiculo,
             ["id_Conductor"] = await Datos.IdPor(c, "/api/Conductores", descarga ? "31789456" : "28456123", "id_Conductor"),
             ["id_PuestoExpedicionRecepcion"] = await Datos.IdPor(c, "/api/Puestos", descarga ? "Acceso Norte" : "Salida", "id_PuestoExpedicionRecepcion"),
             ["nroRemito"] = remito ?? NuevoRemito(),
@@ -28,8 +40,9 @@ internal static class Ordenes
         };
     }
 
+    /// <summary>Alta de una orden; si el vehículo está ocupado por una orden abierta, reintenta con otro libre.</summary>
     public static Task<HttpResponseMessage> Alta(HttpClient c, Dictionary<string, object?> dto) =>
-        c.PostAsJsonAsync("/api/OrdenesTransporte", dto);
+        Datos.AltaConVehiculoLibre(c, dto);
 
     /// <summary>Alta que debe salir bien; devuelve el identificador de la orden y el remito usado.</summary>
     public static async Task<(long Id, long Remito)> AltaOk(HttpClient c, byte tipo = Descarga, decimal cantidad = 1_000m)

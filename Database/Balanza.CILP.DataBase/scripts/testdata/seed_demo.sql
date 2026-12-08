@@ -169,7 +169,7 @@ WHERE NOT EXISTS (SELECT 1 FROM dbo.t_UsuarioRol x WHERE x.Id_Usuario = u.Id_Usu
 PRINT N'testdata Maestros de demostración SIN órdenes (para mostrar modificar y dar de baja)';
 -------------------------------------------------------------------------------
 -- Todos los maestros de arriba tienen órdenes o pesadas, así que la aplicación bloquea editarlos y
--- darlos de baja (a propósito: protege la trazabilidad). Estos no se usan en ninguna orden, por lo
+-- darlos de baja (a propósito: protege el historial). Estos no se usan en ninguna orden, por lo
 -- que se pueden modificar y eliminar libremente durante la demostración. Si se usan en una orden de
 -- prueba, reset_demo.sql la borra y vuelven a quedar libres.
 INSERT INTO dbo.t_Producto (Descripcion_Producto, Densidad_Producto, Id_UnidadMedida, ToleranciaPorc_Producto)

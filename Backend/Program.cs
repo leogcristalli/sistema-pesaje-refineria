@@ -37,8 +37,15 @@ builder.Services.AddDbContext<AppDbContext>((servicios, options) => options
 var modoHardware = builder.Configuration.GetValue<string>("Hardware:Modo") ?? "Simulado";
 if (modoHardware.Equals("Simulado", StringComparison.OrdinalIgnoreCase))
     builder.Services.AddSingleton<IDeviceConnector, SimulatedDeviceConnector>();
+else if (modoHardware.Equals("Imagen", StringComparison.OrdinalIgnoreCase))
+    // Cámara OCR real alimentada por imágenes (carpeta de capturas + Tesseract); la báscula sigue simulada.
+    builder.Services.AddSingleton<IDeviceConnector>(servicios => new ImagenDeviceConnector(
+        new SimulatedDeviceConnector(),
+        Path.GetFullPath(builder.Configuration["Hardware:Imagen:Carpeta"] ?? "camaras", builder.Environment.ContentRootPath),
+        Path.GetFullPath(builder.Configuration["Hardware:Imagen:Tessdata"] ?? "tessdata", builder.Environment.ContentRootPath),
+        servicios.GetRequiredService<ILogger<ImagenDeviceConnector>>()));
 else
-    throw new InvalidOperationException("Hardware:Modo = \"" + modoHardware + "\" no tiene un conector registrado. Use \"Simulado\".");
+    throw new InvalidOperationException("Hardware:Modo = \"" + modoHardware + "\" no tiene un conector registrado. Use \"Simulado\" o \"Imagen\".");
 builder.Services.AddSingleton<RegistroLecturas>();
 
 // Doble factor de autenticación (TOTP): cifrado del secreto y límite de intentos (ver AuthController).
@@ -90,6 +97,15 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+if (modoHardware.Equals("Imagen", StringComparison.OrdinalIgnoreCase))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var carpetaCamaras = Path.GetFullPath(builder.Configuration["Hardware:Imagen:Carpeta"] ?? "camaras", app.Environment.ContentRootPath);
+    var patentes = db.Vehiculos.AsNoTracking().Where(v => v.Activo).Select(v => v.PatenteChasis).ToList();
+    GeneradorPatente.AsegurarTodas(patentes, carpetaCamaras);
+}
 
 // El esquema y los datos de sistema los crea la publicación del proyecto Database (ver CLAUDE.md).
 app.UseExceptionHandler();

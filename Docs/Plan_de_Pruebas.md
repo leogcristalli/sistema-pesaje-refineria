@@ -128,7 +128,7 @@ Son **33 casos manuales**, con los mismos identificadores que la tabla de casos 
 | Versión probada (commit) | Responsable | Pruebas automáticas | Casos manuales aprobados | Observaciones |
 |---|---|---|---|---|
 | `#28` | `Miguel Rodríguez` | 34 de 34 correctas | 33 de 33 aprobados | |
-| `#29` | `Miguel Rodríguez` | 145 de 145 correctas (34 unitarias + 111 de integración) | 33 de 33 aprobados | Se incorporó `Backend.IntegrationTests` y se agregó la validación de remito duplicado en `OrdenesTransporteController` |
+| `#28` | `Miguel Rodríguez` | 145 de 145 correctas (34 unitarias + 111 de integración) | 33 de 33 aprobados | Se incorporó `Backend.IntegrationTests` y se agregó la validación de remito duplicado en `OrdenesTransporteController` |
 | `#30` | `Miguel Rodríguez` | 165 de 165 correctas (54 unitarias + 111 de integración) | 33 de 33 aprobados | Se incorporó la cámara OCR por imágenes (`ImagenDeviceConnector`, `GeneradorPatente`, `PatentesTests`) |
-| `#31` | `Miguel Rodríguez` | 269 de 269 correctas (54 unitarias + 215 de integración) | 33 de 33 aprobados | Se incorporaron las pruebas de integridad de maestros y de módulos (`MaestrosCrudTests`, `IntegracionModulosTests`, `PlanificacionOrdenesTests`, `SeguridadAccesoTests`) |
+| `#30` | `Miguel Rodríguez` | 269 de 269 correctas (54 unitarias + 215 de integración) | 33 de 33 aprobados | Se incorporaron las pruebas de integridad de maestros y de módulos (`MaestrosCrudTests`, `IntegracionModulosTests`, `PlanificacionOrdenesTests`, `SeguridadAccesoTests`) |
 

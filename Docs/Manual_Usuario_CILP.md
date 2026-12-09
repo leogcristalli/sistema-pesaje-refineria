@@ -221,7 +221,7 @@ Esta información permite controlar cómo se distribuye la operación entre las 
 8. Revise el plan de carga o descarga y la distribución de cantidades.
 9. Guarde la información para continuar con la planificación o utilice **Finalizar Planificación** cuando la información esté completa y validada.
 
-Una nueva Orden de Transporte comienza en la etapa de **Planeación**. Al finalizar la planificación, el sistema registra la fecha de fin de planificación y la orden pasa al estado **Planificado**.
+Una nueva Orden de Transporte comienza en la etapa de **Planificación**. Al finalizar la planificación, el sistema registra la fecha de fin de planificación y la orden pasa al estado **Planificado**.
 
 La opción de guardar permite conservar el avance de la planificación sin confundirlo con la finalización de esa etapa.
 

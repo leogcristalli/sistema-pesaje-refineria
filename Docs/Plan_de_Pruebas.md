@@ -75,7 +75,7 @@ Son **33 casos manuales**, con los mismos identificadores que la tabla de casos 
 | PES-04 | CU077 | Buscar un camión sin órdenes pendientes | Patente AD345MN luego del cierre | Informa que el vehículo no tiene órdenes pendientes de pesaje | Coincide con lo esperado | Aprobado |
 | PES-05 | CU079 | Emitir e imprimir el ticket | Orden cerrada | Ticket con tara, bruto, neto y nombre de la báscula; se imprime solo el comprobante | Coincide con lo esperado | Aprobado |
 | PES-06 | CU078 | Pesada manual sin motivo | Peso escrito a mano, motivo vacío | No permite registrar; exige el motivo | Coincide con lo esperado | Aprobado |
-| PES-07 | CU078 | Peso fuera de tolerancia | Tara de 245 kg en una descarga de 25.500 kg planificados | Rechaza la pesada informando la diferencia y la tolerancia del producto | Coincide con lo esperado | Aprobado |
+| PES-07 | CU078 | Peso fuera de tolerancia | Tara de 15800 kg y bruto de 41000 kg en una descarga de 25.500 kg planificados | Rechaza la pesada informando la diferencia y la tolerancia del producto | Coincide con lo esperado | Aprobado |
 | PES-08 | CU077 | Detección por cámara | Camión con orden pendiente | Muestra la orden que corresponde al vehículo detectado | Coincide con lo esperado | Aprobado |
 
 ### Seguridad y acceso (SEG)

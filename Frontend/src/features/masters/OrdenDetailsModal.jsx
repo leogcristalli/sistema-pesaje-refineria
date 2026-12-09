@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { formatearFecha, formatearFechaHora } from '../../common/fechas';
 import { X, Scale } from 'lucide-react';
 import agent from '../../api/agent';
 import { estadoDe } from '../planificacion/OrdenModales';
@@ -75,7 +76,7 @@ const OrdenDetailsModal = ({ isOpen, onClose, orden }) => {
                     {orden.motivoReplanificacion && (
                         <div className="text-sm bg-amber-50 border border-amber-100 rounded-lg p-3">
                             <p className="font-semibold text-amber-800">
-                                Replanificada el {new Date(orden.fechaFinReplanificacion).toLocaleDateString('es-AR')}
+                                Replanificada el {formatearFecha(orden.fechaFinReplanificacion)}
                             </p>
                             <p className="text-amber-700">Motivo: {orden.motivoReplanificacion}</p>
                         </div>
@@ -87,7 +88,7 @@ const OrdenDetailsModal = ({ isOpen, onClose, orden }) => {
                             <Scale size={20} className="text-gray-500" />
                             Registros de Pesada
                         </h4>
-                        
+
                         {loading ? (
                             <div className="text-center py-8 text-gray-500">Cargando pesadas...</div>
                         ) : pesadas.length === 0 ? (
@@ -111,17 +112,16 @@ const OrdenDetailsModal = ({ isOpen, onClose, orden }) => {
                                             <tr key={pesada.id_Pesada} className="hover:bg-gray-50">
                                                 <td className="px-4 py-2 text-sm text-gray-900">#{pesada.id_Pesada}</td>
                                                 <td className="px-4 py-2 text-sm">
-                                                    <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${
-                                                        pesada.id_TipoPesada === 1 
+                                                    <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${pesada.id_TipoPesada === 1
                                                             ? 'bg-amber-100 text-amber-800' // Tara (Entrada)
                                                             : 'bg-green-100 text-green-800' // Bruto (Salida)
-                                                    }`}>
+                                                        }`}>
                                                         {pesada.id_TipoPesada === 1 ? 'Entrada (Tara)' : 'Salida (Bruto)'}
                                                     </span>
                                                 </td>
                                                 <td className="px-4 py-2 text-sm font-bold text-gray-900">{pesada.cantidad} kg</td>
                                                 <td className="px-4 py-2 text-sm text-gray-500">
-                                                    {new Date(pesada.fecha).toLocaleString()}
+                                                    {formatearFechaHora(pesada.fecha)}
                                                 </td>
                                                 <td className="px-4 py-2 text-right text-sm text-gray-500">
                                                     {pesada.esIngresoManual ? (
@@ -139,7 +139,7 @@ const OrdenDetailsModal = ({ isOpen, onClose, orden }) => {
 
                 {/* Footer */}
                 <div className="bg-gray-50 px-6 py-4 flex justify-end">
-                    <button 
+                    <button
                         onClick={onClose}
                         className="px-4 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                     >

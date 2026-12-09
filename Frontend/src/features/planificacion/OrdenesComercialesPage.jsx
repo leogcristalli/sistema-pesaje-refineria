@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatearFecha } from '../../common/fechas';
 import { Plus, Search, FileText, CheckCircle2, Clock, Eye, Pencil, Trash2, Ban } from 'lucide-react';
 import agent, { getErrorMessage } from '../../api/agent';
 import MensajeError from '../../common/MensajeError';
@@ -170,7 +171,7 @@ const OrdenesComercialesPage = ({ tipoOrden }) => {
                                                 <span className="inline-flex items-center gap-1">
                                                     <Clock size={12} />
                                                     {item.orden?.fechaPlanificacion
-                                                        ? new Date(item.orden.fechaPlanificacion).toLocaleDateString('es-AR')
+                                                        ? formatearFecha(item.orden.fechaPlanificacion)
                                                         : '—'}
                                                 </span>
                                             </td>

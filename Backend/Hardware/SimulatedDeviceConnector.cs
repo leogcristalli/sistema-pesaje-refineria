@@ -1,4 +1,5 @@
 using Backend.Models;
+using Backend.Infrastructure;
 
 namespace Backend.Hardware
 {
@@ -16,19 +17,19 @@ namespace Backend.Hardware
             var ruido = (decimal)(Random.Shared.NextDouble() * 2 - 1) * ruidoKg;
             var peso = Math.Max(1m, Math.Round(baseKg + ruido, 0));
 
-            return Task.FromResult(new LecturaPeso(peso, true, DateTime.Now, $"Simulador - {bascula.Descripcion}"));
+            return Task.FromResult(new LecturaPeso(peso, true, Reloj.Ahora, $"Simulador - {bascula.Descripcion}"));
         }
 
         public Task<DeteccionPatente> DetectarPatenteAsync(DispositivoDetector dispositivo, string patenteEsperada)
         {
             // Confianza entre 92 % y 99 %, como una lectura OCR real.
             var confianza = Math.Round(92m + (decimal)Random.Shared.NextDouble() * 7m, 1);
-            return Task.FromResult(new DeteccionPatente(patenteEsperada, confianza, DateTime.Now, $"Simulador - {dispositivo.Descripcion}"));
+            return Task.FromResult(new DeteccionPatente(patenteEsperada, confianza, Reloj.Ahora, $"Simulador - {dispositivo.Descripcion}"));
         }
 
         // Una báscula con el certificado vencido no se considera operativa.
         public string EstadoBascula(Bascula bascula) =>
-            bascula.CertificadoVigente(DateTime.Today) ? EstadoEquipo.Online : EstadoEquipo.CertificadoVencido;
+            bascula.CertificadoVigente(Reloj.Hoy) ? EstadoEquipo.Online : EstadoEquipo.CertificadoVencido;
 
         public string EstadoDispositivo(DispositivoDetector dispositivo) => EstadoEquipo.Online;
     }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Backend.Auth;
 using Backend.Data;
+using Backend.Infrastructure;
 
 namespace Backend.Controllers
 {
@@ -138,7 +139,7 @@ namespace Backend.Controllers
         [Permiso]   // Panel de Control: cualquier usuario logueado
         public async Task<ActionResult> GetKpis()
         {
-            var hoy = DateTime.Today;
+            var hoy = Reloj.Hoy;
             var manana = hoy.AddDays(1);
 
             var pesadasHoy = _context.Pesadas.Where(p => p.Fecha >= hoy && p.Fecha < manana);
@@ -193,8 +194,8 @@ namespace Backend.Controllers
             if (desde.Value.Date > hasta.Value.Date)
                 return BadRequest("La fecha Desde debe ser menor o igual a la fecha Hasta.");
 
-            var desdeEfectivo = desde ?? DateTime.Today.AddMonths(-1);
-            var hastaEfectivo = hasta?.Date.AddDays(1) ?? DateTime.Today.AddDays(1);
+            var desdeEfectivo = desde ?? Reloj.Hoy.AddMonths(-1);
+            var hastaEfectivo = hasta?.Date.AddDays(1) ?? Reloj.Hoy.AddDays(1);
 
             var query = _context.OrdenTransportes
                 .AsNoTracking()
@@ -299,8 +300,8 @@ namespace Backend.Controllers
             [FromQuery] DateTime? desde,
             [FromQuery] DateTime? hasta)
         {
-            var desdeEfectivo = desde ?? DateTime.Today.AddMonths(-1);
-            var hastaEfectivo = hasta?.Date.AddDays(1) ?? DateTime.Today.AddDays(1);
+            var desdeEfectivo = desde ?? Reloj.Hoy.AddMonths(-1);
+            var hastaEfectivo = hasta?.Date.AddDays(1) ?? Reloj.Hoy.AddDays(1);
 
             var ots = await _context.OrdenTransportes
                 .AsNoTracking()

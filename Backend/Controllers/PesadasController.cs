@@ -6,6 +6,7 @@ using Backend.Data;
 using Backend.Hardware;
 using Backend.Models;
 using Microsoft.Extensions.Logging;
+using Backend.Infrastructure;
 
 namespace Backend.Controllers
 {
@@ -120,7 +121,7 @@ namespace Backend.Controllers
                     return BadRequest("La báscula seleccionada no existe.");
                 if (!bascula.Activo)
                     return BadRequest($"La báscula \"{bascula.Descripcion}\" está dada de baja.");
-                if (!bascula.CertificadoVigente(DateTime.Today))
+                if (!bascula.CertificadoVigente(Reloj.Hoy))
                     return BadRequest($"La báscula \"{bascula.Descripcion}\" tiene el certificado vencido " +
                                       $"({bascula.VencimientoCertificado:dd/MM/yyyy}). Use otra báscula o el ingreso manual sin báscula.");
             }
@@ -219,7 +220,7 @@ namespace Backend.Controllers
             }
 
             // 9. Registrar la pesada y actualizar el estado de la orden en una única operación
-            var ahora = DateTime.Now;
+            var ahora = Reloj.Ahora;
             pesada.Id_Pesada = 0;
             pesada.Id_TipoPesada = tipo;
             pesada.Fecha = ahora;
@@ -373,7 +374,7 @@ namespace Backend.Controllers
                 pesoNeto,
                 cantidadPlanificada = planificacion.CantidadKG,
                 dentroTolerancia,
-                fechaEmision = DateTime.Now
+                fechaEmision = Reloj.Ahora
             });
         }
     }

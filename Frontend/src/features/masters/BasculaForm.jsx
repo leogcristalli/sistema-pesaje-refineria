@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { hoyBA, sumarDiasBA } from '../../common/fechas';
 import { X, Save } from 'lucide-react';
 import agent, { getErrorMessage } from '../../api/agent';
 import MensajeError from '../../common/MensajeError';
@@ -18,10 +19,9 @@ const BasculaForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
     });
 
     // Mínimo para fecha de vencimiento: mañana
-    // Fechas en hora local (yyyy-mm-dd): toISOString() usa UTC y se adelanta un día entre las 21:00 y las 24:00 en Argentina.
-    const aFechaLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const hoyStr = aFechaLocal(new Date());
-    const mananaStr = aFechaLocal(new Date(Date.now() + 86400000));
+    // Fechas en hora de Buenos Aires (yyyy-mm-dd): toISOString() usa UTC y se adelanta un día entre las 21:00 y las 24:00 en Argentina.
+    const hoyStr = hoyBA();
+    const mananaStr = sumarDiasBA(hoyBA(), 1);
 
     useEffect(() => {
         if (isOpen) {
@@ -81,7 +81,7 @@ const BasculaForm = ({ isOpen, onClose, onSuccess, initialValues }) => {
                 ...formData,
                 ip: formData.ip.trim(),
                 certificadoHabilitado: formData.certificadoHabilitado.trim(),
-                vencimientoCertificado: new Date(formData.vencimientoCertificado).toISOString(),
+                vencimientoCertificado: `${formData.vencimientoCertificado}T00:00:00`,
                 id_Bascula: initialValues ? initialValues.id_Bascula : 0
             };
 

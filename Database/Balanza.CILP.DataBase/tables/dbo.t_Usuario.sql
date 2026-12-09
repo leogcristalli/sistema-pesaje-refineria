@@ -10,7 +10,7 @@
     ,[TotpSecreto_Usuario]		VARCHAR(255)		NULL			-- secreto TOTP cifrado (doble factor)
     ,[TotpHabilitado_Usuario]	BIT	DEFAULT(0)		NOT NULL	-- 1 = el usuario confirmó su autenticador
     ,[TotpUltimoPaso_Usuario]	BIGINT				NULL			-- último paso de tiempo aceptado (evita reutilizar un código)
-	,[Audit_insert_date]	DATETIME			DEFAULT(GETDATE()) NOT NULL
+	,[Audit_insert_date]	DATETIME			DEFAULT(dbo.fn_AhoraBuenosAires()) NOT NULL
 	,[Audit_insert_user]	VARCHAR(50)			DEFAULT(dbo.fn_getcurrentuser()) NOT NULL
 	,[Audit_update_date]	DATETIME			NULL
 	,[Audit_update_user]	VARCHAR(50)			NULL
@@ -33,7 +33,7 @@ FOR UPDATE AS
 	UPDATE	t
 	SET 
 			 audit_update_user = dbo.fn_getcurrentuser()
-			,audit_update_date = GETDATE()
+			,audit_update_date = dbo.fn_AhoraBuenosAires()
 	FROM	dbo.t_usuario t
 	INNER JOIN INSERTED AS i ON (i.id_usuario = t.id_usuario)
 	--

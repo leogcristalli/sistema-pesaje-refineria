@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatearFecha } from '../../common/fechas';
 import CrudTable from '../../common/CrudTable';
 import agent from '../../api/agent';
 import { Eye, CalendarClock } from 'lucide-react';
@@ -58,7 +59,7 @@ const OrdenesTransportePage = () => {
         {
             header: 'Fecha',
             field: 'fechaPlanificacion',
-            render: (row) => (row.fechaPlanificacion ? new Date(row.fechaPlanificacion).toLocaleDateString('es-AR') : '—')
+            render: (row) => formatearFecha(row.fechaPlanificacion)
         },
         {
             header: 'Estado',

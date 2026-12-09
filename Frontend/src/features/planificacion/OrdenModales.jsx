@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { hoyBA, formatearFecha } from '../../common/fechas';
 import {
     X, Save, Loader2, AlertCircle, Calendar, FileText, Eye, Ban, Database, MapPin, CalendarClock, Truck
 } from 'lucide-react';
@@ -14,12 +15,9 @@ const ORDEN_ANULADO = 5;
 const OT_EN_EJECUCION = 3;                // t_EstadoOrdenTransporte
 const OT_EJECUTADO = 5;
 
-const hoyISO = () => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+const hoyISO = () => hoyBA();   // hoy en Buenos Aires
 const fechaParaApi = (fecha) => `${fecha}T00:00:00`;
-const formatoFecha = (valor) => (valor ? new Date(valor).toLocaleDateString('es-AR') : '—');
+const formatoFecha = (valor) => formatearFecha(valor);
 
 // Estado visible de una Orden de Transporte (OT)
 export const estadoDe = (item) => {

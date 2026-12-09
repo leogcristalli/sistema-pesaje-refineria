@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { hoyBA, sumarDiasBA, formatearFecha, formatearFechaHora } from '../../common/fechas';
 import {
     BarChart2, Clock, Scale, TrendingUp, AlertCircle,
     CheckCircle2, Loader2, RefreshCw, Download, Calendar,
@@ -54,10 +55,9 @@ const ReportesPage = () => {
     const [lastRefresh, setLastRefresh] = useState(new Date());
 
     // Estados para CU080 y CU081 (filtros de fecha)
-    // Fechas en hora local (toISOString() usa UTC y se adelanta un día de noche en Argentina)
-    const aFechaLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const hoyStr = aFechaLocal(new Date());
-    const unMesAtrasStr = aFechaLocal(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
+    // Fechas en hora de Buenos Aires (toISOString() usa UTC y se adelanta un día de noche en Argentina)
+    const hoyStr = hoyBA();
+    const unMesAtrasStr = sumarDiasBA(hoyBA(), -30);
     const [fechaDesde, setFechaDesde] = useState(unMesAtrasStr);
     const [fechaHasta, setFechaHasta] = useState(hoyStr);
     const [tipoMovimiento, setTipoMovimiento] = useState(''); // '' | '1' | '2'
@@ -335,7 +335,7 @@ const ReportesPage = () => {
                                                 </div>
                                                 {b.ultimaPesada && (
                                                     <p className="text-[10px] text-slate-400">
-                                                        Último uso: {new Date(b.ultimaPesada).toLocaleString('es-AR')}
+                                                        Último uso: {formatearFechaHora(b.ultimaPesada)}
                                                     </p>
                                                 )}
                                             </div>
@@ -566,7 +566,7 @@ const ReportesPage = () => {
                                                         </span>
                                                     </td>
                                                     <td className="px-6 py-4 text-xs font-medium text-slate-500">
-                                                        {r.fechaFinEjecucion ? new Date(r.fechaFinEjecucion).toLocaleDateString('es-AR') : (r.fecha ? new Date(r.fecha).toLocaleDateString('es-AR') : '—')}
+                                                        {formatearFecha(r.fechaFinEjecucion || r.fecha)}
                                                     </td>
                                                     <td className="px-6 py-4 text-sm font-semibold text-blue-700">{r.producto}</td>
                                                     <td className="px-6 py-4 text-xs font-medium text-slate-600">{r.transportista}</td>

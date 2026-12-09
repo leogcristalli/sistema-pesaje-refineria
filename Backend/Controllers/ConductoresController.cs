@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Backend.Auth;
@@ -36,8 +35,10 @@ namespace Backend.Controllers
         // Comprueba que el número de documento no esté registrado en otro conductor.
         private async Task<bool> DocumentoDuplicadoAsync(string nroDocumento, int? idExcluir = null)
         {
+            // Sólo cuentan los activos: las filas dadas de baja (incluidas las versiones
+            // anteriores que quedan por una modificación con historial) no bloquean el documento.
             var consulta = _context.Conductores
-                .Where(c => c.NroDocumento == nroDocumento);
+                .Where(c => c.Activo && c.NroDocumento == nroDocumento);
 
             if (idExcluir.HasValue)
                 consulta = consulta.Where(c => c.Id_Conductor != idExcluir.Value);
@@ -96,9 +97,13 @@ namespace Backend.Controllers
             if (existente == null)
                 return NotFound();
 
-            // Un conductor asignado a órdenes de transporte no puede modificarse.
-            if (await _context.OrdenTransportes.AnyAsync(ot => ot.Id_Conductor == id))
-                return BadRequest($"No se puede modificar el conductor \"{existente.Apellido}, {existente.Nombre}\": tiene órdenes de transporte asociadas.");
+            // Con OT vigentes no se puede modificar.
+            if (await _context.Vigentes().AnyAsync(ot => ot.Id_Conductor == id))
+                return BadRequest($"No se puede modificar el conductor \"{existente.Apellido}, {existente.Nombre}\": tiene órdenes de transporte vigentes (planificadas, replanificadas o en ejecución).");
+
+            // Con OT cerradas o anuladas se modifica "por copia": la fila original queda
+            // intacta (dada de baja) para que el historial conserve los datos de entonces.
+            var tieneHistorial = await _context.OrdenTransportes.AnyAsync(ot => ot.Id_Conductor == id);
 
             if (!await TipoDocumentoValidoAsync(conductor.Id_TipoDocumento))
                 return BadRequest(TipoDocumentoInvalido);
@@ -107,6 +112,24 @@ namespace Backend.Controllers
 
             if (await DocumentoDuplicadoAsync(nroDocumento, id))
                 return Conflict(DocumentoDuplicado);
+
+            if (tieneHistorial)
+            {
+                var nuevo = new Conductor
+                {
+                    Apellido = conductor.Apellido.Trim(),
+                    Nombre = conductor.Nombre.Trim(),
+                    Id_TipoDocumento = conductor.Id_TipoDocumento,
+                    NroDocumento = nroDocumento,
+                    Activo = true
+                };
+                existente.Activo = false;
+                _context.Conductores.Add(nuevo);
+                await _context.SaveChangesAsync();
+
+                // Por copia, el conductor pasa a tener un id nuevo.
+                return Ok(new { id_Conductor = nuevo.Id_Conductor });
+            }
 
             existente.Apellido = conductor.Apellido.Trim();
             existente.Nombre = conductor.Nombre.Trim();
@@ -127,8 +150,9 @@ namespace Backend.Controllers
             if (conductor == null)
                 return NotFound();
 
-            if (await _context.OrdenTransportes.AnyAsync(ot => ot.Id_Conductor == id))
-                return BadRequest($"No se puede eliminar el conductor \"{conductor.Apellido}, {conductor.Nombre}\": tiene órdenes de transporte asociadas.");
+            // Sólo bloquean las OT vigentes; con OT cerradas o anuladas la baja lógica es válida.
+            if (await _context.Vigentes().AnyAsync(ot => ot.Id_Conductor == id))
+                return BadRequest($"No se puede eliminar el conductor \"{conductor.Apellido}, {conductor.Nombre}\": tiene órdenes de transporte vigentes (planificadas, replanificadas o en ejecución).");
 
             conductor.Activo = false;
             await _context.SaveChangesAsync();

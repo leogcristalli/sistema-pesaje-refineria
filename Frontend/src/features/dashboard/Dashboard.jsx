@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatearHora } from '../../common/fechas';
 import { Link } from 'react-router-dom';
 import {
     ArrowUpRight, ArrowDownRight, Activity, Clock, Scale, Truck,
@@ -200,7 +201,7 @@ const Dashboard = () => {
                                                     </span>
                                                 </td>
                                                 <td className="px-6 py-4 text-xs text-slate-500 font-medium">
-                                                    {row.fecha ? new Date(row.fecha).toLocaleTimeString('es-AR') : '—'}
+                                                    {formatearHora(row.fecha)}
                                                 </td>
                                             </tr>
                                         );

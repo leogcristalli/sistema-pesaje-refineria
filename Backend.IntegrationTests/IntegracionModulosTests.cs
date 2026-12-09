@@ -1,4 +1,3 @@
-
 using System.Net;
 using System.Net.Http.Json;
 using Xunit;
@@ -13,7 +12,7 @@ public class IntegracionModulosTests : IClassFixture<CilpFactory>
     public IntegracionModulosTests(CilpFactory f) { _f = f; BaseDatos.Restablecer(); }
 
     private static string Rango(DateTime desde, DateTime hasta) => $"desde={desde:yyyy-MM-dd}&hasta={hasta:yyyy-MM-dd}";
-    private static readonly string UltimoMes = Rango(DateTime.Today.AddDays(-30), DateTime.Today);
+    private static readonly string UltimoMes = Rango(Backend.Infrastructure.Reloj.Hoy.AddDays(-30), Backend.Infrastructure.Reloj.Hoy);
 
     // ───────────── Puestos: baja lógica ─────────────
     [Fact]
@@ -43,7 +42,7 @@ public class IntegracionModulosTests : IClassFixture<CilpFactory>
     {
         ["id_Bascula"] = id, ["descripcion"] = "Báscula de prueba", ["lote"] = "L-" + Guid.NewGuid().ToString("N")[..6],
         ["serie"] = "S-" + Guid.NewGuid().ToString("N")[..6], ["certificadoHabilitado"] = "C-" + Guid.NewGuid().ToString("N")[..6],
-        ["vencimientoCertificado"] = vence ?? DateTime.Today.AddYears(1), ["ip"] = ip, ["activo"] = true
+        ["vencimientoCertificado"] = vence ?? Backend.Infrastructure.Reloj.Hoy.AddYears(1), ["ip"] = ip, ["activo"] = true
     };
 
     private static string IpNueva() => $"10.250.{Random.Shared.Next(1, 250)}.{Random.Shared.Next(1, 250)}";
@@ -72,7 +71,7 @@ public class IntegracionModulosTests : IClassFixture<CilpFactory>
             lote = Jx.Texto(root, "lote"),
             serie = Jx.Texto(root, "serie"),
             certificadoHabilitado = Jx.Texto(root, "certificadoHabilitado"),
-            vencimientoCertificado = DateTime.Today.AddYears(2),
+            vencimientoCertificado = Backend.Infrastructure.Reloj.Hoy.AddYears(2),
             ip = Jx.Texto(root, "ip"),
             activo = true
         })).StatusCode);
@@ -83,7 +82,7 @@ public class IntegracionModulosTests : IClassFixture<CilpFactory>
             lote = Jx.Texto(root, "lote"),
             serie = Jx.Texto(root, "serie"),
             certificadoHabilitado = "INTI-REN-" + Guid.NewGuid().ToString("N")[..6],
-            vencimientoCertificado = DateTime.Today.AddYears(2),
+            vencimientoCertificado = Backend.Infrastructure.Reloj.Hoy.AddYears(2),
             ip = Jx.Texto(root, "ip"),
             activo = true
         })).IsSuccessStatusCode);
@@ -104,7 +103,7 @@ public class IntegracionModulosTests : IClassFixture<CilpFactory>
     public async Task El_certificado_de_la_bascula_no_puede_estar_vencido()
     {
         var c = await Api.ComoAdmin(_f);
-        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync("/api/Basculas", Bascula(IpNueva(), DateTime.Today.AddDays(-1)))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync("/api/Basculas", Bascula(IpNueva(), Backend.Infrastructure.Reloj.Hoy.AddDays(-1)))).StatusCode);
     }
 
     [Fact]
@@ -249,7 +248,7 @@ public class IntegracionModulosTests : IClassFixture<CilpFactory>
     public async Task Movimientos_por_periodo_acepta_Desde_igual_a_Hasta()
     {
         var c = await Api.ComoOperador(_f);
-        var hoy = DateTime.Today;
+        var hoy = Backend.Infrastructure.Reloj.Hoy;
         Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/api/Reportes/movimientos-por-periodo?" + Rango(hoy, hoy))).StatusCode);
     }
 
@@ -332,3 +331,4 @@ public class IntegracionModulosTests : IClassFixture<CilpFactory>
         Assert.Equal(HttpStatusCode.BadRequest, altaTransporte.StatusCode);
     }
 }
+

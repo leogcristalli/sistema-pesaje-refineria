@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatearFecha } from '../../common/fechas';
 import CrudTable from '../../common/CrudTable';
 import agent from '../../api/agent';
 import BasculaForm from './BasculaForm';
@@ -14,7 +15,7 @@ const BasculasPage = () => {
         { header: 'Serie', field: 'serie' },
         { header: 'Lote', field: 'lote' },
         { header: 'IP', field: 'ip' },
-        { header: 'Vencimiento Cert.', field: 'vencimientoCertificado', render: (row) => row.vencimientoCertificado ? new Date(row.vencimientoCertificado).toLocaleDateString() : '' },
+        { header: 'Vencimiento Cert.', field: 'vencimientoCertificado', render: (row) => row.vencimientoCertificado ? formatearFecha(row.vencimientoCertificado) : '' },
     ];
 
     const handleCreate = () => {

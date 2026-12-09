@@ -213,7 +213,7 @@ WHERE NOT EXISTS (SELECT 1 FROM dbo.t_PuestoExpedicionRecepcion p WHERE p.Descri
 
 -- Certificado a un año vista desde el día en que se corre el script (no vence durante la demo).
 INSERT INTO dbo.t_Bascula (Descripcion_Bascula, Lote_Bascula, Serie_Bascula, CertificadoHabilitado_Bascula, VencimientoCertificado_Bascula, IP_Bascula)
-SELECT N'Báscula de Demostración', 'L-DEMO-01', 'BC80-DEMO01', 'INTI-DEMO-0001', DATEADD(YEAR, 1, CAST(GETDATE() AS DATE)), '192.168.10.99'
+SELECT N'Báscula de Demostración', 'L-DEMO-01', 'BC80-DEMO01', 'INTI-DEMO-0001', DATEADD(YEAR, 1, CAST(dbo.fn_AhoraBuenosAires() AS DATE)), '192.168.10.99'
 WHERE NOT EXISTS (SELECT 1 FROM dbo.t_Bascula b WHERE b.Serie_Bascula = 'BC80-DEMO01');
 
 -------------------------------------------------------------------------------
@@ -231,7 +231,7 @@ DECLARE @OrdenEntrega TINYINT = 1, @AutorizacionDescarga TINYINT = 2;   -- sysda
 DECLARE @OrdenBorrador TINYINT = 1, @OrdenDefinitiva TINYINT = 2, @OrdenPlanificada TINYINT = 4;
 DECLARE @OTPlanificado TINYINT = 2, @OTEjecucion TINYINT = 3, @OTEjecutado TINYINT = 5; -- sysdata t_EstadoOrdenTransporte
 DECLARE @Tara TINYINT = 1, @Bruto TINYINT = 2;                          -- sysdata t_TipoPesada
-DECLARE @Hoy DATETIME = CAST(CAST(GETDATE() AS DATE) AS DATETIME);
+DECLARE @Hoy DATETIME = CAST(CAST(dbo.fn_AhoraBuenosAires() AS DATE) AS DATETIME);
 
 DECLARE @OT TABLE (
      Remito BIGINT PRIMARY KEY, TipoOrden TINYINT, EstadoOT TINYINT, Producto NVARCHAR(50)

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatearHora, formatearFechaHora } from '../../common/fechas';
 import { createPortal } from 'react-dom';
 import {
     Scale, CheckCircle2, Loader2, AlertCircle,
@@ -68,7 +69,7 @@ const TicketModal = ({ isOpen, onClose, ticketData }) => {
                         <p className="text-xs uppercase tracking-widest font-black text-slate-500">Sistema de Balanzas CILP</p>
                         <h4 className="text-lg font-black text-slate-800 mt-0.5">TICKET DE PESADA #{ticketData.idPlanificacion}</h4>
                         <p className="text-xs text-slate-500 mt-1 font-mono">
-                            Fecha de emisión: {ticketData.fechaEmision ? new Date(ticketData.fechaEmision).toLocaleString('es-AR') : new Date().toLocaleString('es-AR')}
+                            Fecha de emisión: {formatearFechaHora(ticketData.fechaEmision ?? new Date())}
                         </p>
                     </div>
 
@@ -108,7 +109,7 @@ const TicketModal = ({ isOpen, onClose, ticketData }) => {
                                 <div className="text-right">
                                     <span className="font-bold text-slate-800 text-sm">{p?.cantidad?.toLocaleString('es-AR')} kg</span>
                                     <p className="text-[10px] text-slate-400">
-                                        {p?.fecha ? new Date(p.fecha).toLocaleTimeString('es-AR') : '—'} · {origenPesada(p)}
+                                        {formatearHora(p?.fecha)} · {origenPesada(p)}
                                     </p>
                                     {p?.esIngresoManual && p?.motivoIngresoManual && (
                                         <p className="text-[10px] text-amber-700 font-sans">Motivo: {p.motivoIngresoManual}</p>
@@ -831,7 +832,7 @@ const PesadasPage = () => {
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4 text-xs font-medium text-slate-500">
-                                                {p.fecha ? new Date(p.fecha).toLocaleString('es-AR') : '—'}
+                                                {formatearFechaHora(p.fecha)}
                                             </td>
                                             <td className="px-6 py-4">
                                                 {p.esIngresoManual

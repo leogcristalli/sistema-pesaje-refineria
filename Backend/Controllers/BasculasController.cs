@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Backend.Auth;
 using Backend.Data;
 using Backend.Models;
+using Backend.Infrastructure;
 
 namespace Backend.Controllers
 {
@@ -34,7 +35,7 @@ namespace Backend.Controllers
             item.IP = item.IP?.Trim() ?? "";
 
             // CU052 RN1: Fecha de vencimiento del certificado debe ser posterior a la actual
-            if (item.VencimientoCertificado.Date <= DateTime.Today)
+            if (item.VencimientoCertificado.Date <= Reloj.Hoy)
                 return "La fecha de vencimiento del certificado debe ser posterior a la fecha actual.";
 
             // CU052 RN2: Formato IPv4 válido

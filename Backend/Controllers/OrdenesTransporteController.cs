@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Backend.Auth;
 using Backend.Data;
 using Backend.Models;
+using Backend.Infrastructure;
 
 namespace Backend.Controllers
 {
@@ -113,7 +114,7 @@ namespace Backend.Controllers
                 return ("La cantidad admite como máximo dos decimales.", null, 0);
             if (cantidad > CantidadMaximaKg)
                 return ($"La cantidad no puede superar {CantidadMaximaKg:N2} kg.", null, 0);
-            if (esAlta && dto.Fecha.Date < DateTime.Today)
+            if (esAlta && dto.Fecha.Date < Reloj.Hoy)
                 return ("La fecha planificada no puede ser anterior a hoy.", null, 0);
 
             if (!await _context.RazonesSociales.AnyAsync(r => r.Id_RazonSocial == dto.Id_RazonSocialTransportista && r.Activo))
@@ -153,7 +154,7 @@ namespace Backend.Controllers
             if (error != null) return BadRequest(error);
 
             using var transaction = await _context.Database.BeginTransactionAsync();
-            var ahora = DateTime.Now;
+            var ahora = Reloj.Ahora;
 
             var transporte = new OrdenTransporte
             {
@@ -264,14 +265,14 @@ namespace Backend.Controllers
             if (dto.Fecha == null)
                 return BadRequest("Indique la nueva fecha planificada.");
             var fecha = dto.Fecha.Value;
-            if (fecha.Date < DateTime.Today)
+            if (fecha.Date < Reloj.Hoy)
                 return BadRequest("La nueva fecha no puede ser anterior a hoy.");
             if (fecha.Date == transporte.FechaPlanificacion.Date)
                 return BadRequest("La nueva fecha debe ser distinta de la fecha planificada actual.");
 
             transporte.FechaPlanificacion = fecha;
             transporte.Id_EstadoOrdenTransporte = EstadoOtReplanificado;
-            transporte.FechaFinReplanificacion = DateTime.Now;
+            transporte.FechaFinReplanificacion = Reloj.Ahora;
             transporte.MotivoReplanificacion = motivo;
 
             await _context.SaveChangesAsync();

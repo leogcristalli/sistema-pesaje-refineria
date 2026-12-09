@@ -91,6 +91,7 @@
     <Build Include="tables\dbo.t_UsuarioRol.sql" />
     <Build Include="tables\dbo.t_Vehiculo.sql" />
     <Build Include="functions\dbo.fn_GetCurrentUser.sql" />
+    <Build Include="functions\dbo.fn_AhoraBuenosAires.sql" />
     <None Include="scripts\configuration\script_disabled_identity-cache.sql" />
     <None Include="scripts\configuration\script_enabled_isolation-snapshot.sql" />
     <None Include="scripts\sysdata\script_sysdata_t_tipoorden.sql" />

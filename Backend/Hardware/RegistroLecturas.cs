@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Backend.Infrastructure;
 
 namespace Backend.Hardware
 {
@@ -19,7 +20,7 @@ namespace Backend.Hardware
         public LecturaPeso? Obtener(int idBascula, long idPlanificacion)
         {
             if (!_lecturas.TryGetValue((idBascula, idPlanificacion), out var lectura)) return null;
-            return DateTime.Now - lectura.Fecha <= Vigencia ? lectura : null;
+            return Reloj.Ahora - lectura.Fecha <= Vigencia ? lectura : null;
         }
 
         // Una lectura se usa para una sola pesada.

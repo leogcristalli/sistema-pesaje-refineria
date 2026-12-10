@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Backend.Auth;
 using Backend.Data;
 using Backend.Models;
+using Backend.Infrastructure;
 
 namespace Backend.Controllers
 {
@@ -175,7 +176,7 @@ namespace Backend.Controllers
                 return $"La cantidad no puede superar {CantidadMaximaKg:N2} kg.";
             if (dto.NroRemito <= 0)
                 return "El número de remito debe ser mayor a cero.";
-            if (idOrdenDetalleActual == null && dto.Fecha.Date < DateTime.Today)
+            if (idOrdenDetalleActual == null && dto.Fecha.Date < Reloj.Hoy)
                 return "La fecha planificada no puede ser anterior a hoy.";
 
             if (await _context.OrdenDetalles.AnyAsync(d =>
@@ -336,6 +337,20 @@ namespace Backend.Controllers
             var error = await ValidarAsync(dto, tipoOrden, idDetalle);
             if (error != null) return BadRequest(error);
 
+            // Si la orden ya tiene OT, la nueva cantidad tiene que seguir entrando en el vehículo asignado;
+            // si no, el pesaje quedaría trabado (bruto > peso máximo o neto fuera de tolerancia).
+            var vehiculosAsignados = await _context.OrdenTransportes
+                .Where(ot => ot.Id_OrdenDetalle == idDetalle && ot.Activo)
+                .Select(ot => new { ot.Vehiculo!.PatenteChasis, ot.Vehiculo.PesoMaximo, ot.Vehiculo.PesoSinCargas })
+                .ToListAsync();
+            foreach (var v in vehiculosAsignados)
+            {
+                var capacidadUtil = v.PesoMaximo - v.PesoSinCargas;
+                if (dto.Cantidad > capacidadUtil)
+                    return BadRequest($"La cantidad ({dto.Cantidad:N2} kg) supera la capacidad útil del vehículo {v.PatenteChasis} asignado a la Orden de Transporte: " +
+                                      $"{capacidadUtil:N2} kg. Modifique antes la Orden de Transporte o reduzca la cantidad.");
+            }
+
             using var transaction = await _context.Database.BeginTransactionAsync();
 
             await LiberarTanqueAsync(detalle);
@@ -399,7 +414,7 @@ namespace Backend.Controllers
 
             orden.Activo = false;
             orden.Id_EstadoOrden = EstadoOrdenAnulado;
-            orden.FechaAnulacion = DateTime.Now;
+            orden.FechaAnulacion = Reloj.Ahora;
             orden.MotivoAnulacion = motivo;
             detalle.Activo = false;
 

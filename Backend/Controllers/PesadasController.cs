@@ -222,6 +222,7 @@ namespace Backend.Controllers
             // 9. Registrar la pesada y actualizar el estado de la orden en una única operación
             var ahora = Reloj.Ahora;
             pesada.Id_Pesada = 0;
+            pesada.Planificacion = null;   // el cuerpo del POST no puede traer una planificación anidada
             pesada.Id_TipoPesada = tipo;
             pesada.Fecha = ahora;
             pesada.MotivoIngresoManual = motivo;

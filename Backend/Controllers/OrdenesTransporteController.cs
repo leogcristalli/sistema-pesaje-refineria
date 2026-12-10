@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Backend.Auth;
 using Backend.Data;
 using Backend.Models;
+using Backend.Infrastructure;
 
 namespace Backend.Controllers
 {
@@ -97,7 +98,7 @@ namespace Backend.Controllers
             return item;
         }
 
-        private async Task<(string? error, OrdenDetalle? detalle, decimal cantidad)> ValidarAsync(OrdenTransporteCreationDto dto, bool esAlta)
+        private async Task<(string? error, OrdenDetalle? detalle, decimal cantidad)> ValidarAsync(OrdenTransporteCreationDto dto, bool esAlta, long? idOtActual = null)
         {
             var detalle = await _context.OrdenDetalles
                 .Include(d => d.Orden)
@@ -106,6 +107,11 @@ namespace Backend.Controllers
             if (detalle?.Orden == null || !detalle.Activo || !detalle.Orden.Activo || detalle.Orden.FechaCierre != null)
                 return ("Seleccione una Autorización de Descarga u Orden de Entrega abierta y activa.", null, 0);
 
+            // Relación 1 a 1: una orden comercial tiene una sola OT activa (la pantalla ya solo ofrece las libres).
+            if (await _context.OrdenTransportes.AnyAsync(ot => ot.Activo
+                    && ot.Id_OrdenDetalle == dto.Id_OrdenDetalle && ot.Id_OrdenTransporte != idOtActual))
+                return ("La orden seleccionada ya tiene una Orden de Transporte asociada.", null, 0);
+
             var cantidad = dto.Cantidad ?? detalle.Peso;
             if (cantidad <= 0)
                 return ("La cantidad planificada debe ser mayor a cero.", null, 0);
@@ -113,7 +119,7 @@ namespace Backend.Controllers
                 return ("La cantidad admite como máximo dos decimales.", null, 0);
             if (cantidad > CantidadMaximaKg)
                 return ($"La cantidad no puede superar {CantidadMaximaKg:N2} kg.", null, 0);
-            if (esAlta && dto.Fecha.Date < DateTime.Today)
+            if (esAlta && dto.Fecha.Date < Reloj.Hoy)
                 return ("La fecha planificada no puede ser anterior a hoy.", null, 0);
 
             if (!await _context.RazonesSociales.AnyAsync(r => r.Id_RazonSocial == dto.Id_RazonSocialTransportista && r.Activo))
@@ -164,7 +170,7 @@ namespace Backend.Controllers
             if (error != null) return BadRequest(error);
 
             using var transaction = await _context.Database.BeginTransactionAsync();
-            var ahora = DateTime.Now;
+            var ahora = Reloj.Ahora;
 
             var transporte = new OrdenTransporte
             {
@@ -213,7 +219,7 @@ namespace Backend.Controllers
             var error = await ValidarOtEditableAsync(transporte, "modificarse");
             if (error != null) return BadRequest(error);
 
-            var (errorDatos, detalle, cantidad) = await ValidarAsync(dto, esAlta: false);
+            var (errorDatos, detalle, cantidad) = await ValidarAsync(dto, esAlta: false, idOtActual: id);
             if (errorDatos != null) return BadRequest(errorDatos);
 
             var idDetalleAnterior = transporte.Id_OrdenDetalle;
@@ -275,14 +281,14 @@ namespace Backend.Controllers
             if (dto.Fecha == null)
                 return BadRequest("Indique la nueva fecha planificada.");
             var fecha = dto.Fecha.Value;
-            if (fecha.Date < DateTime.Today)
+            if (fecha.Date < Reloj.Hoy)
                 return BadRequest("La nueva fecha no puede ser anterior a hoy.");
             if (fecha.Date == transporte.FechaPlanificacion.Date)
                 return BadRequest("La nueva fecha debe ser distinta de la fecha planificada actual.");
 
             transporte.FechaPlanificacion = fecha;
             transporte.Id_EstadoOrdenTransporte = EstadoOtReplanificado;
-            transporte.FechaFinReplanificacion = DateTime.Now;
+            transporte.FechaFinReplanificacion = Reloj.Ahora;
             transporte.MotivoReplanificacion = motivo;
 
             await _context.SaveChangesAsync();

@@ -78,6 +78,10 @@ La Orden de Transporte se genera a partir de una orden comercial abierta que tod
 
 En consecuencia, las operaciones de consulta, modificación, anulación o eliminación de una orden comercial deben respetar las restricciones propias de su tipo y estado, así como las asociaciones existentes con Órdenes de Transporte.
 
+**Restricción de modificación de Órdenes de Entrega:** una Orden de Entrega que se encuentre en estado **Planificado** y tenga una Orden de Transporte asociada no puede modificarse. Para realizar cambios en sus datos comerciales, debe eliminarse previamente la OT asociada, siempre que esta no tenga pesadas registradas. Al eliminar la OT, la orden comercial vuelve a **Borrador** si no le quedan otras OT activas. Una vez restablecido ese estado, pueden realizarse las modificaciones permitidas.
+
+Esta restricción evita modificar los datos comerciales de una operación que ya se encuentra comprometida en una planificación de transporte. No debe confundirse con la anulación de la orden comercial, que conserva el registro y su motivo.
+
 ### 2.2. Gestión de Órdenes de Transporte
 
 La Orden de Transporte vincula una orden comercial (Autorización de Descarga u Orden de Entrega) con un transportista, un vehículo y un conductor, y cuenta con una planificación independiente de la orden comercial asociada.
@@ -106,7 +110,9 @@ La replanificación debe registrar obligatoriamente el motivo y una nueva fecha 
 - **CU073-RN05:** El vehículo asignado a la Orden de Transporte debe pertenecer a la razón social indicada como transportista. En pantalla, al elegir el transportista solo se ofrecen sus vehículos.
 - La cantidad planificada debe respetar la capacidad de carga del vehículo, entendida como su capacidad útil (peso máximo menos peso sin carga). Con una carga mayor, el peso bruto superaría el peso máximo del vehículo o el neto quedaría fuera de la tolerancia del producto, y la orden no podría pesarse. Si la carga no entra, debe elegirse otro vehículo o reducirse la cantidad de la orden.
 
-La modificación, la replanificación y la eliminación de una Orden de Transporte solo se habilitan mientras la orden esté abierta y sin pesadas registradas. Al eliminar una OT, la orden comercial vuelve a Borrador si no le quedan OT activas. La replanificación no debe confundirse con la modificación general de la orden ni con la planificación inicial.
+La modificación, la replanificación y la eliminación de una Orden de Transporte solo se habilitan mientras la orden esté abierta y sin pesadas registradas. **Por lo tanto, una OT solo puede eliminarse antes de que comience su ejecución. Una vez registrada la primera pesada, la OT pasa a estado Ejecución y ya no puede eliminarse, modificarse ni replanificarse. Esta restricción también se mantiene cuando la OT alcanza el estado Ejecutado.**
+
+Al eliminar una OT que todavía no tiene pesadas, la orden comercial vuelve a Borrador si no le quedan OT activas. La replanificación no debe confundirse con la modificación general de la orden ni con la planificación inicial.
 
 ### 2.3. CU078 - Registrar Pesada de Transporte
 

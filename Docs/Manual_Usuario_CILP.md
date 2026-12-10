@@ -147,6 +147,8 @@ El tanque de origen es opcional. Cuando se informa, la lista muestra las **exist
 
 La Orden de Entrega debe estar abierta (ni cerrada ni anulada) y no tener otra Orden de Transporte para poder asociarse a una. Al asociarla, pasa de **Borrador** a **Planificado**. El estado **Definitivo** corresponde a la orden ya cerrada con sus dos pesadas.
 
+**Restricción de modificación:** una Orden de Entrega que se encuentre en estado **Planificado** y tenga una Orden de Transporte asociada no puede modificarse. Para cambiar sus datos comerciales, primero debe eliminarse la OT asociada, siempre que todavía no tenga pesadas registradas. Al eliminar la OT, la Orden de Entrega vuelve a **Borrador** si no le quedan otras OT activas; entonces podrán realizarse las modificaciones permitidas.
+
 La anulación y la eliminación están sujetas a condiciones diferentes. Una orden anulada conserva su registro y el motivo informado; la eliminación solo puede realizarse cuando se cumplen las restricciones de integridad correspondientes.
 
 ### 7.3. Órdenes de Transporte
@@ -175,7 +177,7 @@ La fecha planificada la indica el usuario; las demás fechas son administradas p
 
 La OT se crea sobre una Autorización de Descarga u Orden de Entrega abierta (ni cerrada ni anulada) que todavía no tenga una OT. Se muestran el número de la orden, el producto, el peso, el cliente o proveedor y la fecha.
 
-La cantidad de la OT es el peso total de la orden comercial y no se edita en la OT. Si hay que cambiarla, se modifica la orden comercial.
+La cantidad de la OT es el peso total de la orden comercial y no se edita en la OT. Si hay que cambiarla, se modifica la orden comercial, respetando las restricciones de modificación correspondientes a su estado y a la existencia de una OT asociada.
 
 #### Crear una Orden de Transporte
 
@@ -212,7 +214,9 @@ La fecha planificada no se cambia desde la modificación general: se utiliza la 
 
 #### Eliminar una Orden de Transporte
 
-La eliminación de una OT requiere confirmación del usuario y solo es posible si no tiene pesadas registradas. Elimina la OT y su planificación, y conserva la Autorización de Descarga o la Orden de Entrega, que vuelve a Borrador si no le quedan otras OT activas. No debe confundirse con la anulación de una Autorización de Descarga o de una Orden de Entrega.
+La eliminación de una OT requiere confirmación del usuario y solo es posible mientras no tenga pesadas registradas. Por lo tanto, **una OT que ya comenzó su ejecución —estado Ejecución— no puede eliminarse**. Tampoco puede eliminarse una OT que ya llegó al estado **Ejecutado**.
+
+Al eliminar una OT que todavía no tiene pesadas, se elimina la OT y su planificación, y se conserva la Autorización de Descarga o la Orden de Entrega asociada. La orden comercial vuelve a **Borrador** si no le quedan otras OT activas. No debe confundirse con la anulación de una Autorización de Descarga o de una Orden de Entrega.
 
 ### 7.4. Identificar el vehículo para registrar una pesada
 
@@ -582,9 +586,17 @@ R: Verifique que el vehículo esté activo, que pertenezca al transportista eleg
 
 R: La orden comercial debe estar abierta (ni cerrada ni anulada) y no tener ya una Orden de Transporte. La pantalla solo ofrece las órdenes que cumplen esas condiciones.
 
+**P: No puedo modificar una Orden de Entrega.**
+
+R: Si la Orden de Entrega está en estado Planificado y tiene una Orden de Transporte asociada, no puede modificarse. Para cambiar sus datos comerciales, primero debe eliminarse la OT asociada, siempre que todavía no tenga pesadas registradas. Al eliminarla, la orden comercial vuelve a Borrador si no le quedan otras OT activas.
+
 **P: No puedo replanificar una Orden de Transporte.**
 
 R: La replanificación solo está habilitada mientras la orden esté abierta y sin pesadas registradas: no se puede replanificar una OT en Ejecución ni Ejecutado. Debe informar el motivo y una nueva fecha, distinta de la actual y no anterior a hoy.
+
+**P: No puedo eliminar una Orden de Transporte.**
+
+R: La eliminación solo está habilitada mientras la OT no tenga pesadas registradas. Si ya se registró la primera pesada, la OT pasó a Ejecución y no puede eliminarse. Tampoco puede eliminarse cuando está Ejecutado, es decir, cuando ya completó sus dos pesadas.
 
 **P: Al crear o modificar una Orden de Transporte aparece un error de cantidad o capacidad.**
 

@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { hoyBA, formatearFecha } from '../../common/fechas';
 import {
     X, Save, Loader2, AlertCircle, Calendar, FileText, Eye, Ban, Database, MapPin, CalendarClock, Truck
 } from 'lucide-react';
@@ -15,9 +14,12 @@ const ORDEN_ANULADO = 5;
 const OT_EN_EJECUCION = 3;                // t_EstadoOrdenTransporte
 const OT_EJECUTADO = 5;
 
-const hoyISO = () => hoyBA();   // hoy en Buenos Aires
+const hoyISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 const fechaParaApi = (fecha) => `${fecha}T00:00:00`;
-const formatoFecha = (valor) => formatearFecha(valor);
+const formatoFecha = (valor) => (valor ? new Date(valor).toLocaleDateString('es-AR') : '—');
 
 // Estado visible de una Orden de Transporte (OT)
 export const estadoDe = (item) => {
@@ -121,6 +123,13 @@ export const OrdenComercialFormModal = ({ isOpen, onClose, onSuccess, detalle, t
         : null;
     const capacidadExcedida = esDescarga && tanque && litros != null && litros > disponible;
 
+    // Entrega: lo que importa es lo que HAY en el tanque (volumen ocupado), no lo que le falta para llenarse.
+    // Al editar, la reserva de la propia orden se devuelve antes de volver a validar.
+    const existencias = tanque
+        ? tanque.volumenOcupado + (esEdicion && !esDescarga && reservaActual?.id_Tanque === tanque.id_Tanque ? reservaActual.volumen : 0)
+        : null;
+    const existenciasInsuficientes = !esDescarga && tanque && litros != null && litros > existencias;
+
     const handleChange = (e) => {
         const { name, value } = e.target;
         setError('');
@@ -132,6 +141,10 @@ export const OrdenComercialFormModal = ({ isOpen, onClose, onSuccess, detalle, t
         setError('');
         if (capacidadExcedida) {
             setError(`Capacidad insuficiente en el tanque ${tanque.codigo}: disponible ${Math.floor(disponible).toLocaleString('es-AR')} L, requerido ${Math.ceil(litros).toLocaleString('es-AR')} L.`);
+            return;
+        }
+        if (existenciasInsuficientes) {
+            setError(`Existencias insuficientes en el tanque ${tanque.codigo}: hay ${Math.floor(existencias).toLocaleString('es-AR')} L, requerido ${Math.ceil(litros).toLocaleString('es-AR')} L.`);
             return;
         }
         if (!(parseFloat(formData.cantidad) > 0)) {
@@ -249,14 +262,21 @@ export const OrdenComercialFormModal = ({ isOpen, onClose, onSuccess, detalle, t
                             <Database size={13} className="inline mr-1" />{esDescarga ? 'Tanque de destino *' : 'Tanque de origen (opcional)'}
                         </label>
                         <select name="id_Tanque" value={formData.id_Tanque ?? ''} onChange={handleChange} required={esDescarga} disabled={loadingOpts}
-                            className={`${claseSelect} ${capacidadExcedida ? 'border-red-400' : ''}`}>
+                            className={`${claseSelect} ${capacidadExcedida || existenciasInsuficientes ? 'border-red-400' : ''}`}>
                             <option value="">{esDescarga ? 'Seleccione tanque...' : 'Sin tanque'}</option>
                             {opciones.tanques.map(t => (
                                 <option key={t.id_Tanque} value={t.id_Tanque}>
-                                    {t.codigo} — {t.descripcion} (disp.: {Number(t.capacidadDisponible).toLocaleString('es-AR')} L)
+                                    {t.codigo} — {t.descripcion} ({esDescarga
+                                        ? `disp.: ${Number(t.capacidadDisponible).toLocaleString('es-AR')} L`
+                                        : `existencias: ${Number(t.volumenOcupado).toLocaleString('es-AR')} L`})
                                 </option>
                             ))}
                         </select>
+                        {existenciasInsuficientes && (
+                            <p className="text-xs text-red-600 font-semibold mt-1 flex items-center gap-1">
+                                <AlertCircle size={12} /> Existencias insuficientes: {Math.floor(existencias).toLocaleString('es-AR')} L en el tanque, se requieren {Math.ceil(litros).toLocaleString('es-AR')} L.
+                            </p>
+                        )}
                         {capacidadExcedida && (
                             <p className="text-xs text-red-600 font-semibold mt-1 flex items-center gap-1">
                                 <AlertCircle size={12} /> Capacidad insuficiente: {Math.floor(disponible).toLocaleString('es-AR')} L disponibles, se requieren {Math.ceil(litros).toLocaleString('es-AR')} L.
@@ -270,7 +290,7 @@ export const OrdenComercialFormModal = ({ isOpen, onClose, onSuccess, detalle, t
                         <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors">
                             Cancelar
                         </button>
-                        <button type="submit" disabled={loading || loadingOpts || capacidadExcedida}
+                        <button type="submit" disabled={loading || loadingOpts || capacidadExcedida || existenciasInsuficientes}
                             className={`flex-1 py-2.5 rounded-xl text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50 ${esDescarga ? 'bg-blue-600 hover:bg-blue-700' : 'bg-emerald-600 hover:bg-emerald-700'}`}>
                             {loading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                             {loading ? 'Guardando...' : esEdicion ? 'Guardar cambios' : 'Crear orden'}
@@ -328,6 +348,13 @@ export const OrdenTransporteFormModal = ({ isOpen, onClose, onSuccess, orden }) 
     const transportistas = opciones.razones.filter(r => r.esTransportista);
     const listaTransportistas = transportistas.length > 0 ? transportistas : opciones.razones;
     const ordenAsociada = opciones.ordenesDisponibles.find(o => String(o.id_OrdenDetalle) === String(formData.id_OrdenDetalle));
+
+    // Capacidad útil del vehículo = peso máximo - tara; si la carga no entra, el pesaje quedaría trabado.
+    const capacidadUtil = (v) => Number(v.pesoMaximo) - Number(v.pesoSinCargas);
+    const cantidadOrden = parseFloat(formData.cantidad);
+    const noEntra = (v) => cantidadOrden > 0 && cantidadOrden > capacidadUtil(v);
+    const vehiculoElegido = opciones.vehiculos.find(v => String(v.id_Vehiculo) === String(formData.id_Vehiculo));
+    const vehiculoSinCapacidad = vehiculoElegido && noEntra(vehiculoElegido);
 
     const handleOrdenChange = (e) => {
         const idOrdenDetalle = e.target.value;
@@ -451,8 +478,17 @@ export const OrdenTransporteFormModal = ({ isOpen, onClose, onSuccess, orden }) 
                             <label className="block text-sm font-semibold text-slate-700 mb-1.5">Vehículo (chasis) *</label>
                             <select name="id_Vehiculo" value={formData.id_Vehiculo ?? ''} onChange={handleChange} className={claseSelect} required disabled={loadingOpts}>
                                 <option value="">Seleccione vehículo...</option>
-                                {opciones.vehiculos.map(v => <option key={v.id_Vehiculo} value={v.id_Vehiculo}>{v.patenteChasis}</option>)}
+                                {opciones.vehiculos.map(v => (
+                                    <option key={v.id_Vehiculo} value={v.id_Vehiculo} disabled={noEntra(v)}>
+                                        {v.patenteChasis} — útil: {capacidadUtil(v).toLocaleString('es-AR')} kg{noEntra(v) ? ' (no entra la carga)' : ''}
+                                    </option>
+                                ))}
                             </select>
+                            {vehiculoSinCapacidad && (
+                                <p className="text-xs text-red-600 font-semibold mt-1">
+                                    La carga ({cantidadOrden.toLocaleString('es-AR')} kg) supera la capacidad útil del vehículo ({capacidadUtil(vehiculoElegido).toLocaleString('es-AR')} kg).
+                                </p>
+                            )}
                         </div>
                         <div>
                             <label className="block text-sm font-semibold text-slate-700 mb-1.5">Conductor *</label>
@@ -469,7 +505,7 @@ export const OrdenTransporteFormModal = ({ isOpen, onClose, onSuccess, orden }) 
                         <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors">
                             Cancelar
                         </button>
-                        <button type="submit" disabled={loading || loadingOpts}
+                        <button type="submit" disabled={loading || loadingOpts || vehiculoSinCapacidad}
                             className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50">
                             {loading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                             {loading ? 'Guardando...' : esEdicion ? 'Guardar cambios' : 'Crear OT'}

@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Backend.Auth;
 using Backend.Data;
 using Backend.Models;
-using Backend.Infrastructure;
 
 namespace Backend.Controllers
 {
@@ -176,7 +175,7 @@ namespace Backend.Controllers
                 return $"La cantidad no puede superar {CantidadMaximaKg:N2} kg.";
             if (dto.NroRemito <= 0)
                 return "El número de remito debe ser mayor a cero.";
-            if (idOrdenDetalleActual == null && dto.Fecha.Date < Reloj.Hoy)
+            if (idOrdenDetalleActual == null && dto.Fecha.Date < DateTime.Today)
                 return "La fecha planificada no puede ser anterior a hoy.";
 
             if (await _context.OrdenDetalles.AnyAsync(d =>
@@ -220,6 +219,15 @@ namespace Backend.Controllers
                     return $"Capacidad insuficiente en el tanque {tanque.Codigo}: disponible {disponible:N2} L, requerido {litros:N2} L ({cantidadKg:N2} kg).";
                 tanque.VolumenOcupado += litros;
             }
+            else
+            {
+                // Orden de entrega: sale producto del tanque, no se puede despachar más de lo que hay.
+                // El volumen se reserva al crear la orden (igual que la descarga) y se devuelve
+                // si la orden se modifica, se cancela o se elimina.
+                if (litros > tanque.VolumenOcupado)
+                    return $"Existencias insuficientes en el tanque {tanque.Codigo}: hay {tanque.VolumenOcupado:N2} L, requerido {litros:N2} L ({cantidadKg:N2} kg).";
+                tanque.VolumenOcupado -= litros;
+            }
 
             _context.TanqueAlmacenamientos.Add(new TanqueAlmacenamiento
             {
@@ -233,8 +241,10 @@ namespace Backend.Controllers
 
         private async Task LiberarTanqueAsync(OrdenDetalle? detalle)
         {
-            if (detalle?.Orden == null || !detalle.Orden.Activo || detalle.Orden.Id_TipoOrden != TipoOrdenDescarga)
+            if (detalle?.Orden == null || !detalle.Orden.Activo)
                 return;
+
+            var esDescarga = detalle.Orden.Id_TipoOrden == TipoOrdenDescarga;
 
             var vinculos = await _context.TanqueAlmacenamientos
                 .Where(ta => ta.Id_OrdenDetalle == detalle.Id_OrdenDetalle)
@@ -243,8 +253,11 @@ namespace Backend.Controllers
             foreach (var vinculo in vinculos)
             {
                 var tanque = await _context.Tanques.FindAsync(vinculo.Id_Tanque);
-                if (tanque != null)
-                    tanque.VolumenOcupado = Math.Max(0, tanque.VolumenOcupado - vinculo.Volumen);
+                if (tanque == null) continue;
+
+                tanque.VolumenOcupado = esDescarga
+                    ? Math.Max(0, tanque.VolumenOcupado - vinculo.Volumen)                          // la descarga ocupaba lugar
+                    : Math.Min(tanque.VolumenMaximo, tanque.VolumenOcupado + vinculo.Volumen);      // la entrega descontaba existencias
             }
         }
 
@@ -386,7 +399,7 @@ namespace Backend.Controllers
 
             orden.Activo = false;
             orden.Id_EstadoOrden = EstadoOrdenAnulado;
-            orden.FechaAnulacion = Reloj.Ahora;
+            orden.FechaAnulacion = DateTime.Now;
             orden.MotivoAnulacion = motivo;
             detalle.Activo = false;
 

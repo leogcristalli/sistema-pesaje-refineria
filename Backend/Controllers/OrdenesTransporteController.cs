@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Backend.Auth;
 using Backend.Data;
 using Backend.Models;
-using Backend.Infrastructure;
 
 namespace Backend.Controllers
 {
@@ -114,13 +113,24 @@ namespace Backend.Controllers
                 return ("La cantidad admite como máximo dos decimales.", null, 0);
             if (cantidad > CantidadMaximaKg)
                 return ($"La cantidad no puede superar {CantidadMaximaKg:N2} kg.", null, 0);
-            if (esAlta && dto.Fecha.Date < Reloj.Hoy)
+            if (esAlta && dto.Fecha.Date < DateTime.Today)
                 return ("La fecha planificada no puede ser anterior a hoy.", null, 0);
 
             if (!await _context.RazonesSociales.AnyAsync(r => r.Id_RazonSocial == dto.Id_RazonSocialTransportista && r.Activo))
                 return ("El transportista no existe o está dado de baja.", null, 0);
-            if (!await _context.Vehiculos.AnyAsync(v => v.Id_Vehiculo == dto.Id_Vehiculo && v.Activo))
+            var vehiculo = await _context.Vehiculos.AsNoTracking()
+                .FirstOrDefaultAsync(v => v.Id_Vehiculo == dto.Id_Vehiculo && v.Activo);
+            if (vehiculo == null)
                 return ("El vehículo no existe o está dado de baja.", null, 0);
+
+            // Capacidad útil = peso máximo - tara del vehículo. Si la carga planificada no entra, el pesaje
+            // quedaría trabado: el bruto superaría el peso máximo (CU078-RN03) o el neto quedaría
+            // fuera de tolerancia. Se evita desde la planificación.
+            var capacidadUtil = vehiculo.PesoMaximo - vehiculo.PesoSinCargas;
+            if (cantidad > capacidadUtil)
+                return ($"La cantidad planificada ({cantidad:N2} kg) supera la capacidad útil del vehículo {vehiculo.PatenteChasis}: " +
+                        $"{capacidadUtil:N2} kg (peso máximo {vehiculo.PesoMaximo:N2} kg - tara {vehiculo.PesoSinCargas:N2} kg). " +
+                        "Elija otro vehículo o reduzca la cantidad de la orden.", null, 0);
             if (!await _context.Conductores.AnyAsync(c => c.Id_Conductor == dto.Id_Conductor && c.Activo))
                 return ("El conductor no existe o está dado de baja.", null, 0);
 
@@ -154,7 +164,7 @@ namespace Backend.Controllers
             if (error != null) return BadRequest(error);
 
             using var transaction = await _context.Database.BeginTransactionAsync();
-            var ahora = Reloj.Ahora;
+            var ahora = DateTime.Now;
 
             var transporte = new OrdenTransporte
             {
@@ -265,14 +275,14 @@ namespace Backend.Controllers
             if (dto.Fecha == null)
                 return BadRequest("Indique la nueva fecha planificada.");
             var fecha = dto.Fecha.Value;
-            if (fecha.Date < Reloj.Hoy)
+            if (fecha.Date < DateTime.Today)
                 return BadRequest("La nueva fecha no puede ser anterior a hoy.");
             if (fecha.Date == transporte.FechaPlanificacion.Date)
                 return BadRequest("La nueva fecha debe ser distinta de la fecha planificada actual.");
 
             transporte.FechaPlanificacion = fecha;
             transporte.Id_EstadoOrdenTransporte = EstadoOtReplanificado;
-            transporte.FechaFinReplanificacion = Reloj.Ahora;
+            transporte.FechaFinReplanificacion = DateTime.Now;
             transporte.MotivoReplanificacion = motivo;
 
             await _context.SaveChangesAsync();

@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { hoyBA, sumarDiasBA, formatearFecha, formatearFechaHora } from '../../common/fechas';
 import {
@@ -48,27 +49,27 @@ const DistBar = ({ rango, cantidad, max }) => {
 // ─────────── Página principal ───────────
 
 const ReportesPage = () => {
-    const [tab, setTab] = useState('general'); // 'general' | 'periodos' | 'productos'
+    const [tab, setTab] = useState('general');
     const [duracion, setDuracion] = useState(null);
     const [ocupacion, setOcupacion] = useState(null);
     const [loading, setLoading] = useState(true);
     const [lastRefresh, setLastRefresh] = useState(new Date());
 
-    // Estados para CU080 y CU081 (filtros de fecha)
-    // Fechas en hora de Buenos Aires (toISOString() usa UTC y se adelanta un día de noche en Argentina)
+    // Estados para CU080 y CU081
     const hoyStr = hoyBA();
     const unMesAtrasStr = sumarDiasBA(hoyBA(), -30);
     const [fechaDesde, setFechaDesde] = useState(unMesAtrasStr);
     const [fechaHasta, setFechaHasta] = useState(hoyStr);
-    const [tipoMovimiento, setTipoMovimiento] = useState(''); // '' | '1' | '2'
-    const [replanificado, setReplanificado] = useState(''); // '' | 'si' | 'no'
+    const [tipoMovimiento, setTipoMovimiento] = useState('');
+    const [replanificado, setReplanificado] = useState('');
 
     const [movPeriodo, setMovPeriodo] = useState(null);
     const [loadingPeriodo, setLoadingPeriodo] = useState(false);
-    const [errorPeriodo, setErrorPeriodo] = useState('');   // validación y errores del reporte CU080
+    const [errorPeriodo, setErrorPeriodo] = useState('');
 
     const [movProducto, setMovProducto] = useState(null);
     const [loadingProducto, setLoadingProducto] = useState(false);
+    const [errorProducto, setErrorProducto] = useState('');
 
     const loadGeneral = async () => {
         setLoading(true);
@@ -87,41 +88,59 @@ const ReportesPage = () => {
         }
     };
 
+    // CU080 - Movimientos por período
     const loadPeriodo = async () => {
-        // CU080-RN02: Desde debe ser menor o igual a Hasta
         setErrorPeriodo('');
-        if (!fechaDesde || !fechaHasta) {
-            setErrorPeriodo('Las fechas Desde y Hasta son obligatorias.');
+
+        // Se permiten fechas iguales para consultar un único día.
+        // Solo se rechaza cuando Desde es posterior a Hasta.
+        if (fechaDesde && fechaHasta && fechaDesde > fechaHasta) {
+            setMovPeriodo(null);
+            setErrorPeriodo('La fecha Desde no puede ser posterior a la fecha Hasta.');
             return;
         }
-        if (fechaDesde > fechaHasta) {
-            setErrorPeriodo('La fecha Desde debe ser menor o igual a la fecha Hasta.');
-            return;
-        }
+
         setLoadingPeriodo(true);
         try {
             const data = await agent.Reportes.movimientosPorPeriodo(
-                fechaDesde,
-                fechaHasta,
+                fechaDesde || undefined,
+                fechaHasta || undefined,
                 tipoMovimiento ? Number(tipoMovimiento) : undefined,
                 replanificado === '' ? undefined : replanificado === 'si'
             );
             setMovPeriodo(data);
         } catch (e) {
             console.error('Error loading movimientos por período', e);
+            setMovPeriodo(null);
             setErrorPeriodo(getErrorMessage(e, 'No se pudo generar el reporte.'));
         } finally {
             setLoadingPeriodo(false);
         }
     };
 
+    // CU081 - Movimientos por producto
     const loadProducto = async () => {
+        setErrorProducto('');
+
+        // Se permiten fechas iguales para consultar un único día.
+        // Solo se rechaza cuando Desde es posterior a Hasta.
+        if (fechaDesde && fechaHasta && fechaDesde > fechaHasta) {
+            setMovProducto(null);
+            setErrorProducto('La fecha Desde no puede ser posterior a la fecha Hasta.');
+            return;
+        }
+
         setLoadingProducto(true);
         try {
-            const data = await agent.Reportes.movimientosPorProducto(fechaDesde, fechaHasta);
+            const data = await agent.Reportes.movimientosPorProducto(
+                fechaDesde || undefined,
+                fechaHasta || undefined
+            );
             setMovProducto(data);
         } catch (e) {
             console.error('Error loading movimientos por producto', e);
+            setMovProducto(null);
+            setErrorProducto(getErrorMessage(e, 'No se pudo generar el reporte.'));
         } finally {
             setLoadingProducto(false);
         }
@@ -216,7 +235,6 @@ const ReportesPage = () => {
             {/* ──────── TAB 1: OPERACIONES Y BÁSCULAS (CU082 / CU083) ──────── */}
             {tab === 'general' && (
                 <div className="space-y-6 animate-in fade-in duration-300">
-                    {/* KPI Row */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                         <KpiCard
                             title="Duración Promedio OT"
@@ -256,7 +274,6 @@ const ReportesPage = () => {
                         />
                     </div>
 
-                    {/* Main charts row */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         {/* CU82 – Distribución de duración de OTs */}
                         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
@@ -346,7 +363,7 @@ const ReportesPage = () => {
                         </div>
                     </div>
 
-                    {/* Detail table – Recent OTs with duration */}
+                    {/* Detail table */}
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden min-w-0">
                         <div className="p-4 sm:p-6 border-b border-slate-50 flex justify-between items-center gap-3">
                             <div>
@@ -423,7 +440,7 @@ const ReportesPage = () => {
             {/* ──────── TAB 2: MOVIMIENTOS POR PERÍODO (CU080) ──────── */}
             {tab === 'periodos' && (
                 <div className="space-y-6 animate-in fade-in duration-300">
-                    {/* Filtros de Fecha y Tipo de Movimiento */}
+                    {/* Filtros */}
                     <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-end gap-4">
                         <div className="flex-1 w-full sm:w-auto">
                             <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
@@ -432,7 +449,10 @@ const ReportesPage = () => {
                             <input
                                 type="date"
                                 value={fechaDesde}
-                                onChange={(e) => setFechaDesde(e.target.value)}
+                                onChange={(e) => {
+                                    setFechaDesde(e.target.value);
+                                    setErrorPeriodo('');
+                                }}
                                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500/20"
                             />
                         </div>
@@ -443,7 +463,10 @@ const ReportesPage = () => {
                             <input
                                 type="date"
                                 value={fechaHasta}
-                                onChange={(e) => setFechaHasta(e.target.value)}
+                                onChange={(e) => {
+                                    setFechaHasta(e.target.value);
+                                    setErrorPeriodo('');
+                                }}
                                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500/20"
                             />
                         </div>
@@ -511,7 +534,7 @@ const ReportesPage = () => {
                         </div>
                     )}
 
-                    {/* Tabla de Movimientos por Período */}
+                    {/* Tabla CU080 */}
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden min-w-0">
                         <div className="p-4 sm:p-6 border-b border-slate-50 flex justify-between items-center gap-3">
                             <div>
@@ -560,8 +583,7 @@ const ReportesPage = () => {
                                                 <tr key={i} className="hover:bg-slate-50/80 transition-colors">
                                                     <td className="px-6 py-4 font-bold text-slate-700 text-sm">OT-{r.idOT}</td>
                                                     <td className="px-6 py-4">
-                                                        <span className={`inline-flex items-center px-2 py-1 rounded-md text-[11px] font-bold ${r.idTipoOrden === 1 ? 'bg-blue-50 text-blue-700' : 'bg-emerald-50 text-emerald-700'
-                                                            }`}>
+                                                        <span className={`inline-flex items-center px-2 py-1 rounded-md text-[11px] font-bold ${r.idTipoOrden === 1 ? 'bg-blue-50 text-blue-700' : 'bg-emerald-50 text-emerald-700'}`}>
                                                             {r.tipoOrden || (r.idTipoOrden === 1 ? 'Entrega' : 'Descarga')}
                                                         </span>
                                                     </td>
@@ -586,7 +608,6 @@ const ReportesPage = () => {
                                                     <td className="px-6 py-4 text-xs font-semibold text-slate-600">{r.estado}</td>
                                                 </tr>
                                             ))}
-                                            {/* Fila de Totales */}
                                             <tr className="bg-slate-50 font-bold border-t-2 border-slate-200">
                                                 <td colSpan={6} className="px-6 py-4 text-sm text-slate-800 uppercase tracking-wider">
                                                     TOTALES DEL PERÍODO ({movPeriodo.registros.length} órdenes)
@@ -626,7 +647,10 @@ const ReportesPage = () => {
                             <input
                                 type="date"
                                 value={fechaDesde}
-                                onChange={(e) => setFechaDesde(e.target.value)}
+                                onChange={(e) => {
+                                    setFechaDesde(e.target.value);
+                                    setErrorProducto('');
+                                }}
                                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500/20"
                             />
                         </div>
@@ -637,7 +661,10 @@ const ReportesPage = () => {
                             <input
                                 type="date"
                                 value={fechaHasta}
-                                onChange={(e) => setFechaHasta(e.target.value)}
+                                onChange={(e) => {
+                                    setFechaHasta(e.target.value);
+                                    setErrorProducto('');
+                                }}
                                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500/20"
                             />
                         </div>
@@ -651,7 +678,9 @@ const ReportesPage = () => {
                         </button>
                     </div>
 
-                    {/* Tabla de Movimientos por Producto */}
+                    <MensajeError mensaje={errorProducto} onCerrar={() => setErrorProducto('')} />
+
+                    {/* Tabla CU081 */}
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden min-w-0">
                         <div className="p-4 sm:p-6 border-b border-slate-50 flex justify-between items-center gap-3">
                             <div>
@@ -724,7 +753,6 @@ const ReportesPage = () => {
                                                     </tr>
                                                 );
                                             })}
-                                            {/* Totales */}
                                             <tr className="bg-slate-50 font-bold border-t-2 border-slate-200">
                                                 <td className="px-6 py-4 text-sm text-slate-800 uppercase tracking-wider">
                                                     TOTAL ACUMULADO

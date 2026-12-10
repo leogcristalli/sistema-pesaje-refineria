@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Backend.Auth;
@@ -24,21 +25,24 @@ namespace Backend.Controllers
         }
 
         // CU82: Duración promedio de la Orden de Transporte.
-        // Tiempo entre la primera y la última pesada de cada OT (completada = al menos 2 pesadas).
-        // Sin pesadas devuelve ceros reales (no datos de ejemplo).
+        // Tiempo entre la primera y la última pesada de cada OT.
         [HttpGet("duracion-ordenes")]
-        public async Task<ActionResult> GetDuracionOrdenes([FromQuery] DateTime? desde, [FromQuery] DateTime? hasta)
+        public async Task<ActionResult> GetDuracionOrdenes(
+            [FromQuery] DateTime? desde,
+            [FromQuery] DateTime? hasta)
         {
-            // Rango opcional de fechas: Desde debe ser menor o igual a Hasta.
-            if (desde.HasValue && hasta.HasValue && desde.Value.Date > hasta.Value.Date)
-                return BadRequest("La fecha Desde debe ser menor o igual a la fecha Hasta.");
+            if (desde.HasValue && hasta.HasValue &&
+                desde.Value.Date > hasta.Value.Date)
+                return BadRequest("La fecha Desde no puede ser posterior a la fecha Hasta.");
 
             var consulta = _context.Pesadas.AsNoTracking();
+
             if (desde.HasValue)
             {
                 var inicio = desde.Value.Date;
                 consulta = consulta.Where(p => p.Fecha >= inicio);
             }
+
             if (hasta.HasValue)
             {
                 var limite = hasta.Value.Date.AddDays(1);
@@ -62,7 +66,11 @@ namespace Backend.Controllers
                     var primera = g.Min(p => p.Fecha);
                     var ultima = g.Max(p => p.Fecha);
                     var cantidad = g.Count();
-                    double? duracion = cantidad > 1 ? Math.Round((ultima - primera).TotalMinutes, 1) : null;
+
+                    double? duracion = cantidad > 1
+                        ? Math.Round((ultima - primera).TotalMinutes, 1)
+                        : null;
+
                     return new
                     {
                         idOrdenTransporte = g.Key,
@@ -76,12 +84,19 @@ namespace Backend.Controllers
                 .OrderBy(o => o.idOrdenTransporte)
                 .ToList();
 
-            var completadas = ordenes.Where(o => o.duracionMinutos.HasValue).Select(o => o.duracionMinutos!.Value).ToList();
+            var completadas = ordenes
+                .Where(o => o.duracionMinutos.HasValue)
+                .Select(o => o.duracionMinutos!.Value)
+                .ToList();
 
             return Ok(new
             {
-                promedioMinutos = completadas.Count > 0 ? Math.Round(completadas.Average(), 1) : 0,
+                promedioMinutos = completadas.Count > 0
+                    ? Math.Round(completadas.Average(), 1)
+                    : 0,
+
                 totalOrdenesCompletadas = completadas.Count,
+
                 distribucion = new[]
                 {
                     new { rango = "< 30 min", cantidad = completadas.Count(d => d < 30) },
@@ -89,25 +104,29 @@ namespace Backend.Controllers
                     new { rango = "60-90 min", cantidad = completadas.Count(d => d >= 60 && d < 90) },
                     new { rango = "> 90 min", cantidad = completadas.Count(d => d >= 90) }
                 },
+
                 ordenes
             });
         }
 
         // CU83: Frecuencia de ocupación por báscula.
-        // Lista todas las básculas activas (con 0 si no tienen pesadas) más las pesadas manuales sin báscula.
         [HttpGet("ocupacion-basculas")]
-        public async Task<ActionResult> GetOcupacionBasculas([FromQuery] DateTime? desde, [FromQuery] DateTime? hasta)
+        public async Task<ActionResult> GetOcupacionBasculas(
+            [FromQuery] DateTime? desde,
+            [FromQuery] DateTime? hasta)
         {
-            // Rango opcional de fechas: Desde debe ser menor o igual a Hasta.
-            if (desde.HasValue && hasta.HasValue && desde.Value.Date > hasta.Value.Date)
-                return BadRequest("La fecha Desde debe ser menor o igual a la fecha Hasta.");
+            if (desde.HasValue && hasta.HasValue &&
+                desde.Value.Date > hasta.Value.Date)
+                return BadRequest("La fecha Desde no puede ser posterior a la fecha Hasta.");
 
             var consulta = _context.Pesadas.AsNoTracking();
+
             if (desde.HasValue)
             {
                 var inicio = desde.Value.Date;
                 consulta = consulta.Where(p => p.Fecha >= inicio);
             }
+
             if (hasta.HasValue)
             {
                 var limite = hasta.Value.Date.AddDays(1);
@@ -116,22 +135,32 @@ namespace Backend.Controllers
 
             var porBascula = await consulta
                 .GroupBy(p => p.Id_Bascula)
-                .Select(g => new { IdBascula = g.Key, Total = g.Count(), Ultima = g.Max(p => p.Fecha) })
+                .Select(g => new
+                {
+                    IdBascula = g.Key,
+                    Total = g.Count(),
+                    Ultima = g.Max(p => p.Fecha)
+                })
                 .ToListAsync();
 
             var basculas = await _context.Basculas
                 .AsNoTracking()
-                .Where(b => b.Activo || porBascula.Select(x => x.IdBascula).Contains(b.Id_Bascula))
+                .Where(b => b.Activo ||
+                    porBascula.Select(x => x.IdBascula).Contains(b.Id_Bascula))
                 .Select(b => new { b.Id_Bascula, b.Descripcion })
                 .ToListAsync();
 
             var total = porBascula.Sum(x => x.Total);
-            double Porcentaje(int n) => total > 0 ? Math.Round((double)n / total * 100, 1) : 0;
+
+            double Porcentaje(int n) =>
+                total > 0 ? Math.Round((double)n / total * 100, 1) : 0;
 
             var filas = basculas
                 .Select(b =>
                 {
-                    var datos = porBascula.FirstOrDefault(x => x.IdBascula == b.Id_Bascula);
+                    var datos = porBascula.FirstOrDefault(
+                        x => x.IdBascula == b.Id_Bascula);
+
                     return new
                     {
                         idBascula = (int?)b.Id_Bascula,
@@ -144,6 +173,7 @@ namespace Backend.Controllers
                 .ToList();
 
             var manuales = porBascula.FirstOrDefault(x => x.IdBascula == null);
+
             if (manuales != null)
             {
                 filas.Add(new
@@ -159,20 +189,22 @@ namespace Backend.Controllers
             return Ok(new
             {
                 totalPesadas = total,
-                basculas = filas.OrderByDescending(f => f.totalPesadas).ToList()
+                basculas = filas
+                    .OrderByDescending(f => f.totalPesadas)
+                    .ToList()
             });
         }
 
-        // KPIs del dashboard. El tonelaje es el peso NETO (bruto - tara) de las OT cerradas
-        // (estado Ejecutado); "hoy" toma las que se cerraron hoy. Se informa en toneladas.
+        // KPIs del dashboard.
         [HttpGet("kpis")]
-        [Permiso]   // Panel de Control: cualquier usuario logueado
+        [Permiso]
         public async Task<ActionResult> GetKpis()
         {
             var hoy = Reloj.Hoy;
             var manana = hoy.AddDays(1);
 
-            var pesadasHoy = _context.Pesadas.Where(p => p.Fecha >= hoy && p.Fecha < manana);
+            var pesadasHoy = _context.Pesadas
+                .Where(p => p.Fecha >= hoy && p.Fecha < manana);
 
             var cerradas = await _context.Planificaciones
                 .AsNoTracking()
@@ -182,18 +214,32 @@ namespace Backend.Controllers
                 .Select(p => new
                 {
                     Cierre = p.OrdenTransporte!.FechaFinEjecucion!.Value,
-                    Bruto = _context.Pesadas.Where(x => x.Id_Planificacion == p.Id_Planificacion && x.Id_TipoPesada == PesadaBruto)
+
+                    Bruto = _context.Pesadas
+                        .Where(x => x.Id_Planificacion == p.Id_Planificacion
+                            && x.Id_TipoPesada == PesadaBruto)
                         .Sum(x => (decimal?)x.Cantidad),
-                    Tara = _context.Pesadas.Where(x => x.Id_Planificacion == p.Id_Planificacion && x.Id_TipoPesada == PesadaTara)
+
+                    Tara = _context.Pesadas
+                        .Where(x => x.Id_Planificacion == p.Id_Planificacion
+                            && x.Id_TipoPesada == PesadaTara)
                         .Sum(x => (decimal?)x.Cantidad)
                 })
                 .ToListAsync();
 
             var netos = cerradas
                 .Where(c => c.Bruto.HasValue && c.Tara.HasValue)
-                .Select(c => new { c.Cierre, Neto = c.Bruto!.Value - c.Tara!.Value })
+                .Select(c => new
+                {
+                    c.Cierre,
+                    Neto = c.Bruto!.Value - c.Tara!.Value
+                })
                 .ToList();
-            var kgHoy = netos.Where(n => n.Cierre >= hoy && n.Cierre < manana).Sum(n => n.Neto);
+
+            var kgHoy = netos
+                .Where(n => n.Cierre >= hoy && n.Cierre < manana)
+                .Sum(n => n.Neto);
+
             var kgTotal = netos.Sum(n => n.Neto);
 
             return Ok(new
@@ -208,7 +254,8 @@ namespace Backend.Controllers
             });
         }
 
-        // CU080: Movimientos por período (especificación oficial: órdenes ejecutadas filtradas por FechaFinEjecucion y tipo de movimiento).
+        // CU080: Movimientos por período.
+        // Solo órdenes ejecutadas, filtradas por FechaFinEjecucion y tipo de movimiento.
         [HttpGet("movimientos-por-periodo")]
         public async Task<ActionResult> GetMovimientosPorPeriodo(
             [FromQuery] DateTime? desde,
@@ -216,37 +263,52 @@ namespace Backend.Controllers
             [FromQuery] byte? idTipoOrden = null,
             [FromQuery] bool? replanificado = null)
         {
-            // CU080-RF01: el rango Desde / Hasta de Fecha Fin de Ejecución es obligatorio
-            if (!desde.HasValue || !hasta.HasValue)
-                return BadRequest("Las fechas Desde y Hasta son obligatorias.");
+            // CU080-RN02: se permiten fechas iguales.
+            // Se rechaza únicamente cuando Desde es posterior a Hasta.
+            if (desde.HasValue && hasta.HasValue &&
+                desde.Value.Date > hasta.Value.Date)
+            {
+                return BadRequest(
+                    "La fecha Desde no puede ser posterior a la fecha Hasta.");
+            }
 
-            // CU080-RN02: Desde debe ser menor o igual a Hasta
-            if (desde.Value.Date > hasta.Value.Date)
-                return BadRequest("La fecha Desde debe ser menor o igual a la fecha Hasta.");
+            // Se normalizan las fechas al inicio del día.
+            // El límite superior es exclusivo para incluir todo el día Hasta.
+            var desdeEfectivo = desde?.Date
+                ?? Reloj.Hoy.AddMonths(-1);
 
-            var desdeEfectivo = desde ?? Reloj.Hoy.AddMonths(-1);
-            var hastaEfectivo = hasta?.Date.AddDays(1) ?? Reloj.Hoy.AddDays(1);
+            var hastaEfectivo = hasta?.Date.AddDays(1)
+                ?? Reloj.Hoy.AddDays(1);
 
             var query = _context.OrdenTransportes
                 .AsNoTracking()
                 .Where(ot => ot.Activo
-                    && ot.Id_EstadoOrdenTransporte == 5   // CU080-RN01: solo órdenes en estado Ejecutado (t_EstadoOrdenTransporte)
+                    && ot.Id_EstadoOrdenTransporte == OtEjecutado
                     && ot.FechaFinEjecucion != null
                     && ot.FechaFinEjecucion >= desdeEfectivo
                     && ot.FechaFinEjecucion < hastaEfectivo);
 
-            // CU080-RF02 / RF04: filtro opcional "Replanificado" (vacío = todas, Sí, No)
+            // CU080-RF02 / RF04: filtro opcional Replanificado.
             if (replanificado.HasValue)
             {
                 if (replanificado.Value)
-                    query = query.Where(ot => ot.FechaFinReplanificacion != null || ot.MotivoReplanificacion != null);
+                {
+                    query = query.Where(ot =>
+                        ot.FechaFinReplanificacion != null ||
+                        ot.MotivoReplanificacion != null);
+                }
                 else
-                    query = query.Where(ot => ot.FechaFinReplanificacion == null && ot.MotivoReplanificacion == null);
+                {
+                    query = query.Where(ot =>
+                        ot.FechaFinReplanificacion == null &&
+                        ot.MotivoReplanificacion == null);
+                }
             }
 
             if (idTipoOrden.HasValue && idTipoOrden.Value > 0)
             {
-                query = query.Where(ot => ot.OrdenDetalle != null
+                query = query.Where(ot =>
+                    ot.OrdenDetalle != null
                     && ot.OrdenDetalle.Orden != null
                     && ot.OrdenDetalle.Orden.Id_TipoOrden == idTipoOrden.Value);
             }
@@ -258,60 +320,109 @@ namespace Backend.Controllers
                     ot.FechaPlanificacion,
                     ot.FechaInicioEjecucion,
                     FechaFinEjecucion = ot.FechaFinEjecucion!.Value,
-                    IdTipoOrden = ot.OrdenDetalle != null && ot.OrdenDetalle.Orden != null
-                        ? ot.OrdenDetalle.Orden.Id_TipoOrden : (byte)1,
-                    TipoOrden = ot.OrdenDetalle != null && ot.OrdenDetalle.Orden != null
-                        ? (ot.OrdenDetalle.Orden.Id_TipoOrden == 2 ? "Autorización de Descarga" : "Orden de Entrega")
-                        : "Orden de Entrega",
+
+                    IdTipoOrden = ot.OrdenDetalle != null
+                        && ot.OrdenDetalle.Orden != null
+                            ? ot.OrdenDetalle.Orden.Id_TipoOrden
+                            : (byte)1,
+
+                    TipoOrden = ot.OrdenDetalle != null
+                        && ot.OrdenDetalle.Orden != null
+                            ? (ot.OrdenDetalle.Orden.Id_TipoOrden == 2
+                                ? "Autorización de Descarga"
+                                : "Orden de Entrega")
+                            : "Orden de Entrega",
+
                     ot.Id_EstadoOrdenTransporte,
-                    Estado = ot.EstadoOrdenTransporte != null ? ot.EstadoOrdenTransporte.Descripcion : "Ejecutado",
-                    Producto = ot.OrdenDetalle != null && ot.OrdenDetalle.Producto != null
-                        ? ot.OrdenDetalle.Producto.Descripcion : "N/A",
+
+                    Estado = ot.EstadoOrdenTransporte != null
+                        ? ot.EstadoOrdenTransporte.Descripcion
+                        : "Ejecutado",
+
+                    Producto = ot.OrdenDetalle != null
+                        && ot.OrdenDetalle.Producto != null
+                            ? ot.OrdenDetalle.Producto.Descripcion
+                            : "N/A",
+
                     CantidadPlanificada = ot.OrdenDetalle != null
-                        ? (decimal?)ot.OrdenDetalle.Peso : null,
+                        ? (decimal?)ot.OrdenDetalle.Peso
+                        : null,
+
                     Transportista = ot.RazonSocialTransportista != null
-                        ? ot.RazonSocialTransportista.Descripcion : "N/A",
-                    Vehiculo = ot.Vehiculo != null ? ot.Vehiculo.PatenteChasis : "N/A",
+                        ? ot.RazonSocialTransportista.Descripcion
+                        : "N/A",
+
+                    Vehiculo = ot.Vehiculo != null
+                        ? ot.Vehiculo.PatenteChasis
+                        : "N/A",
+
                     Pesadas = _context.Pesadas
-                        .Where(p => p.Planificacion != null && p.Planificacion.Id_OrdenTransporte == ot.Id_OrdenTransporte)
+                        .Where(p => p.Planificacion != null
+                            && p.Planificacion.Id_OrdenTransporte ==
+                                ot.Id_OrdenTransporte)
                         .OrderBy(p => p.Id_TipoPesada)
-                        .Select(p => new { p.Id_TipoPesada, p.Cantidad })
+                        .Select(p => new
+                        {
+                            p.Id_TipoPesada,
+                            p.Cantidad
+                        })
                         .ToList()
                 })
                 .ToListAsync();
 
-            var registros = ots.Select(ot =>
-            {
-                var tara = ot.Pesadas.FirstOrDefault(p => p.Id_TipoPesada == 1)?.Cantidad;
-                var bruto = ot.Pesadas.FirstOrDefault(p => p.Id_TipoPesada == 2)?.Cantidad;
-                var neto = tara.HasValue && bruto.HasValue ? Math.Abs(bruto.Value - tara.Value) : (decimal?)null;
-
-                return new MovimientoPeriodoDto
+            var registros = ots
+                .Select(ot =>
                 {
-                    IdOT = ot.Id_OrdenTransporte,
-                    Fecha = ot.FechaFinEjecucion,
-                    FechaPlanificacion = ot.FechaPlanificacion,
-                    IdTipoOrden = ot.IdTipoOrden,
-                    TipoOrden = ot.TipoOrden,
-                    Producto = ot.Producto,
-                    Transportista = ot.Transportista,
-                    Vehiculo = ot.Vehiculo,
-                    CantidadPlanificada = ot.CantidadPlanificada,
-                    PesoTara = tara,
-                    PesoBruto = bruto,
-                    PesoNeto = neto,
-                    Estado = ot.Estado
-                };
-            }).OrderBy(r => r.Fecha).ThenBy(r => r.IdOT).ToList();
+                    var tara = ot.Pesadas
+                        .FirstOrDefault(p => p.Id_TipoPesada == PesadaTara)
+                        ?.Cantidad;
+
+                    var bruto = ot.Pesadas
+                        .FirstOrDefault(p => p.Id_TipoPesada == PesadaBruto)
+                        ?.Cantidad;
+
+                    var neto = tara.HasValue && bruto.HasValue
+                        ? Math.Abs(bruto.Value - tara.Value)
+                        : (decimal?)null;
+
+                    return new MovimientoPeriodoDto
+                    {
+                        IdOT = ot.Id_OrdenTransporte,
+                        Fecha = ot.FechaFinEjecucion,
+                        FechaPlanificacion = ot.FechaPlanificacion,
+                        IdTipoOrden = ot.IdTipoOrden,
+                        TipoOrden = ot.TipoOrden,
+                        Producto = ot.Producto,
+                        Transportista = ot.Transportista,
+                        Vehiculo = ot.Vehiculo,
+                        CantidadPlanificada = ot.CantidadPlanificada,
+                        PesoTara = tara,
+                        PesoBruto = bruto,
+                        PesoNeto = neto,
+                        Estado = ot.Estado
+                    };
+                })
+                .OrderBy(r => r.Fecha)
+                .ThenBy(r => r.IdOT)
+                .ToList();
 
             var totalOTs = registros.Count;
-            var totalKgNeto = registros.Where(r => r.PesoNeto.HasValue).Sum(r => r.PesoNeto!.Value);
-            var diasEnPeriodo = Math.Max(1, (hastaEfectivo.Date - desdeEfectivo.Date).TotalDays);
-            var promedioDiario = Math.Round((double)totalKgNeto / diasEnPeriodo, 2);
+
+            var totalKgNeto = registros
+                .Where(r => r.PesoNeto.HasValue)
+                .Sum(r => r.PesoNeto!.Value);
+
+            var diasEnPeriodo = Math.Max(
+                1,
+                (hastaEfectivo.Date - desdeEfectivo.Date).TotalDays);
+
+            var promedioDiario = Math.Round(
+                (double)totalKgNeto / diasEnPeriodo, 2);
 
             return Ok(new
             {
                 registros,
+
                 resumen = new
                 {
                     totalOTs,
@@ -324,18 +435,28 @@ namespace Backend.Controllers
         }
 
         // CU081: Movimientos agrupados por producto.
-        // Mismo filtro de período; retorna un registro por producto ordenado por totalKgNeto desc.
+        // Mismo criterio de fechas que CU080.
         [HttpGet("movimientos-por-producto")]
         public async Task<ActionResult> GetMovimientosPorProducto(
             [FromQuery] DateTime? desde,
             [FromQuery] DateTime? hasta)
         {
-            // CU081-RN02: Desde debe ser menor o igual a Hasta.
-            if (desde.HasValue && hasta.HasValue && desde.Value.Date > hasta.Value.Date)
-                return BadRequest("La fecha Desde debe ser menor o igual a la fecha Hasta.");
+            // CU081-RN02: se permiten fechas iguales.
+            // Se rechaza únicamente cuando Desde es posterior a Hasta.
+            if (desde.HasValue && hasta.HasValue &&
+                desde.Value.Date > hasta.Value.Date)
+            {
+                return BadRequest(
+                    "La fecha Desde no puede ser posterior a la fecha Hasta.");
+            }
 
-            var desdeEfectivo = desde ?? Reloj.Hoy.AddMonths(-1);
-            var hastaEfectivo = hasta?.Date.AddDays(1) ?? Reloj.Hoy.AddDays(1);
+            // Se normalizan las fechas al inicio del día.
+            // El límite superior exclusivo incluye todo el día Hasta.
+            var desdeEfectivo = desde?.Date
+                ?? Reloj.Hoy.AddMonths(-1);
+
+            var hastaEfectivo = hasta?.Date.AddDays(1)
+                ?? Reloj.Hoy.AddDays(1);
 
             var ots = await _context.OrdenTransportes
                 .AsNoTracking()
@@ -345,34 +466,72 @@ namespace Backend.Controllers
                     && ot.FechaFinEjecucion < hastaEfectivo)
                 .Select(ot => new
                 {
-                    IdProducto = ot.OrdenDetalle != null ? (int?)ot.OrdenDetalle.Id_Producto : null,
-                    Producto = ot.OrdenDetalle != null && ot.OrdenDetalle.Producto != null
-                        ? ot.OrdenDetalle.Producto.Descripcion : "N/A",
-                    CantidadPlanificada = ot.OrdenDetalle != null ? (decimal?)ot.OrdenDetalle.Peso : null,
+                    IdProducto = ot.OrdenDetalle != null
+                        ? (int?)ot.OrdenDetalle.Id_Producto
+                        : null,
+
+                    Producto = ot.OrdenDetalle != null
+                        && ot.OrdenDetalle.Producto != null
+                            ? ot.OrdenDetalle.Producto.Descripcion
+                            : "N/A",
+
+                    CantidadPlanificada = ot.OrdenDetalle != null
+                        ? (decimal?)ot.OrdenDetalle.Peso
+                        : null,
+
                     Pesadas = _context.Pesadas
-                        .Where(p => p.Planificacion != null && p.Planificacion.Id_OrdenTransporte == ot.Id_OrdenTransporte)
+                        .Where(p => p.Planificacion != null
+                            && p.Planificacion.Id_OrdenTransporte ==
+                                ot.Id_OrdenTransporte)
                         .OrderBy(p => p.Id_TipoPesada)
-                        .Select(p => new { p.Id_TipoPesada, p.Cantidad })
+                        .Select(p => new
+                        {
+                            p.Id_TipoPesada,
+                            p.Cantidad
+                        })
                         .ToList()
                 })
                 .ToListAsync();
 
             var agrupado = ots
-                .GroupBy(ot => new { ot.IdProducto, ot.Producto })
+                .GroupBy(ot => new
+                {
+                    ot.IdProducto,
+                    ot.Producto
+                })
                 .Select(g =>
                 {
                     var cantidadOTs = g.Count();
-                    var totalKgPlanificado = g.Sum(ot => ot.CantidadPlanificada ?? 0);
-                    var kgsNeto = g.Select(ot =>
-                    {
-                        var tara = ot.Pesadas.FirstOrDefault(p => p.Id_TipoPesada == 1)?.Cantidad;
-                        var bruto = ot.Pesadas.FirstOrDefault(p => p.Id_TipoPesada == 2)?.Cantidad;
-                        return tara.HasValue && bruto.HasValue ? Math.Abs(bruto.Value - tara.Value) : (decimal?)null;
-                    }).Where(n => n.HasValue).Select(n => n!.Value).ToList();
+
+                    var totalKgPlanificado = g.Sum(
+                        ot => ot.CantidadPlanificada ?? 0);
+
+                    var kgsNeto = g
+                        .Select(ot =>
+                        {
+                            var tara = ot.Pesadas
+                                .FirstOrDefault(p =>
+                                    p.Id_TipoPesada == PesadaTara)
+                                ?.Cantidad;
+
+                            var bruto = ot.Pesadas
+                                .FirstOrDefault(p =>
+                                    p.Id_TipoPesada == PesadaBruto)
+                                ?.Cantidad;
+
+                            return tara.HasValue && bruto.HasValue
+                                ? Math.Abs(bruto.Value - tara.Value)
+                                : (decimal?)null;
+                        })
+                        .Where(n => n.HasValue)
+                        .Select(n => n!.Value)
+                        .ToList();
 
                     var totalKgNeto = kgsNeto.Sum();
+
                     var promedioPorOT = cantidadOTs > 0 && kgsNeto.Count > 0
-                        ? Math.Round((double)totalKgNeto / cantidadOTs, 2) : 0;
+                        ? Math.Round((double)totalKgNeto / cantidadOTs, 2)
+                        : 0;
 
                     return new MovimientoProductoDto
                     {
@@ -390,7 +549,7 @@ namespace Backend.Controllers
             return Ok(agrupado);
         }
 
-        // ─── DTOs ───────────────────────────────────────────────────────────────
+        // DTOs
 
         public class MovimientoPeriodoDto
         {

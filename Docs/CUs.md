@@ -32,11 +32,11 @@ Se distinguen tres entidades funcionales:
 - **CU066-CU071: Orden de Entrega.** Permite gestionar el despacho de productos refinados mediante una orden comercial y su detalle. Cuenta con un punto de menú propio. El tanque de origen es opcional.
 - **CU072-CU076: Orden de Transporte.** Permite planificar y gestionar el transporte asociado a una Autorización de Descarga o a una Orden de Entrega. Constituye una entidad independiente, con su propio punto de menú, planificación, asignaciones y datos de ejecución.
 
-Las Autorizaciones de Descarga y las Órdenes de Entrega constituyen las órdenes comerciales. Se almacenan en las tablas `t_Orden` y `t_OrdenDetalle`, respectivamente, y mantienen un ciclo de vida independiente de las Órdenes de Transporte. **El estado Borrador no forma parte del flujo vigente del sistema.**
+Las Autorizaciones de Descarga y las Órdenes de Entrega constituyen las órdenes comerciales. Se almacenan en las tablas `t_Orden` y `t_OrdenDetalle`, respectivamente, y mantienen un ciclo de vida independiente de las Órdenes de Transporte. Una orden comercial se crea en estado **Borrador** (todavía sin Orden de Transporte), pasa a **Planificado** cuando se le asocia una OT, a **Definitivo** cuando se completan sus dos pesadas (tara y bruto) y a **Anulado** si se cancela.
 
-La Orden de Transporte se registra por separado y se vincula con el detalle comercial correspondiente. Para crearla, la orden comercial asociada debe encontrarse en estado **Definitivo**.
+La Orden de Transporte se registra por separado y se vincula con el detalle comercial correspondiente. La relación es uno a uno: para crearla, la orden comercial asociada debe estar abierta (ni cerrada ni anulada) y no tener ya otra Orden de Transporte.
 
-La Orden de Transporte cuenta con una etapa propia de planificación. En ella se administran los datos necesarios para organizar el movimiento, incluyendo la documentación comercial asociada, el transportista, el vehículo, el conductor, las posiciones asignadas, las cantidades y unidades de medida correspondientes y los precintos cuando corresponda.
+La Orden de Transporte cuenta con una etapa propia de planificación. En ella se administran los datos necesarios para organizar el movimiento: la orden comercial asociada, el transportista, el vehículo, el conductor y la fecha planificada. La cantidad planificada es el peso total de la orden comercial. El sistema no administra posiciones ni precintos.
 
 La planificación contempla información diferenciada de fechas, entre ellas:
 
@@ -45,7 +45,7 @@ La planificación contempla información diferenciada de fechas, entre ellas:
 - Fecha de Inicio de Ejecución.
 - Fecha de Fin de Ejecución.
 
-La finalización de la planificación se realiza mediante la acción **Finalizar Planificación**. La replanificación de una Orden de Transporte contempla el registro del motivo y puede efectuarse cuando la orden se encuentra en los estados **Planificado** o **Ejecución**, de acuerdo con las reglas del proceso.
+Al guardarse, la Orden de Transporte queda en estado **Planificado** y se registra la fecha de fin de planificación; no existe una acción separada para finalizarla. La replanificación exige informar el motivo y una nueva fecha, deja la OT en estado **Replanificado** y solo puede efectuarse mientras la orden esté abierta y sin pesadas registradas. La primera pesada pasa la OT a **Ejecución** y la segunda a **Ejecutado**; desde la primera pesada la OT ya no puede modificarse, replanificarse ni eliminarse.
 
 Las Autorizaciones de Descarga, las Órdenes de Entrega y las Órdenes de Transporte deben interpretarse como entidades relacionadas, pero con responsabilidades y ciclos de vida diferenciados. La planificación de transporte no debe confundirse con la creación ni con la planificación de la orden comercial.
 
@@ -74,41 +74,37 @@ Las Autorizaciones de Descarga y las Órdenes de Entrega representan las órdene
 
 Cada tipo de orden dispone de su propio punto de menú y de los datos comerciales y operativos correspondientes. Ambas se relacionan con una Orden de Transporte, pero no constituyen la misma entidad.
 
-La Orden de Transporte se genera a partir de una orden comercial en estado **Definitivo**. La orden comercial conserva su propia información y estado, mientras que la Orden de Transporte administra la planificación y posterior ejecución del transporte.
+La Orden de Transporte se genera a partir de una orden comercial abierta que todavía no tiene una OT. La orden comercial conserva su propia información y estado, mientras que la Orden de Transporte administra la planificación y posterior ejecución del transporte.
 
 En consecuencia, las operaciones de consulta, modificación, anulación o eliminación de una orden comercial deben respetar las restricciones propias de su tipo y estado, así como las asociaciones existentes con Órdenes de Transporte.
 
 ### 2.2. Gestión de Órdenes de Transporte
 
-La Orden de Transporte cuenta con una planificación independiente de la orden comercial asociada.
+La Orden de Transporte vincula una orden comercial (Autorización de Descarga u Orden de Entrega) con un transportista, un vehículo y un conductor, y cuenta con una planificación independiente de la orden comercial asociada.
 
-Durante su planificación se administran los datos del transporte, incluyendo:
+Al crearla se indican:
 
 - Orden comercial de origen.
 - Transportista.
 - Vehículo.
 - Conductor.
-- Posiciones asignadas.
-- Cantidades y unidades de medida.
-- Precintos asociados, cuando corresponda.
-- Información de planificación y ejecución.
+- Fecha planificada.
 
-La planificación contempla una etapa propia y una acción para finalizarla. La finalización de esta etapa permite avanzar el proceso de acuerdo con el estado correspondiente de la Orden de Transporte.
+La cantidad planificada es el peso total de la orden comercial y no se edita en la OT. El sistema no administra posiciones ni precintos.
 
-La replanificación debe registrar obligatoriamente el motivo y se encuentra permitida cuando la Orden de Transporte está en estado **Planificado** o **Ejecución**.
+Al guardar, la OT queda en estado **Planificado**, se registra la fecha de fin de planificación y la orden comercial pasa de Borrador a Planificado. No existe una acción separada de «Finalizar Planificación».
+
+La replanificación debe registrar obligatoriamente el motivo y una nueva fecha (distinta de la actual y no anterior a hoy), deja la OT en estado **Replanificado** y se encuentra permitida mientras la orden esté abierta y sin pesadas registradas; no está disponible cuando la OT está en **Ejecución** o **Ejecutado**.
 
 #### Validaciones para la planificación
 
-- El transportista seleccionado debe estar habilitado para operar como transportista.
-- El vehículo debe pertenecer al transportista seleccionado.
-- El vehículo no puede estar asignado a otra Orden de Transporte activa.
-- La orden comercial asociada debe encontrarse en estado Definitivo.
-- La cantidad planificada debe respetar la cantidad disponible de la orden comercial asociada.
-- La cantidad planificada debe respetar la capacidad de carga del vehículo.
-- Las posiciones asignadas deben mantener su numeración y sus cantidades correspondientes.
-- Los precintos deben registrarse de acuerdo con los datos requeridos por la planificación.
+- La orden comercial asociada debe estar abierta y activa (ni cerrada ni anulada); la pantalla ofrece solo las que todavía no tienen una OT.
+- La cantidad debe ser mayor que cero, admitir como máximo dos decimales y no superar 99.999.999,99 kg.
+- La fecha planificada no puede ser anterior a hoy (al crear la OT).
+- El transportista, el vehículo y el conductor deben existir y estar activos.
+- La cantidad planificada debe respetar la capacidad de carga del vehículo, entendida como su capacidad útil (peso máximo menos peso sin carga). Con una carga mayor, el peso bruto superaría el peso máximo del vehículo o el neto quedaría fuera de la tolerancia del producto, y la orden no podría pesarse. Si la carga no entra, debe elegirse otro vehículo o reducirse la cantidad de la orden.
 
-Las modificaciones y acciones disponibles sobre una Orden de Transporte dependen de su estado y deben respetar las restricciones del proceso. La replanificación no debe confundirse con la modificación general de la orden ni con la planificación inicial.
+La modificación, la replanificación y la eliminación de una Orden de Transporte solo se habilitan mientras la orden esté abierta y sin pesadas registradas. Al eliminar una OT, la orden comercial vuelve a Borrador si no le quedan OT activas. La replanificación no debe confundirse con la modificación general de la orden ni con la planificación inicial.
 
 ### 2.3. CU078 - Registrar Pesada de Transporte
 
@@ -154,20 +150,26 @@ La creación de una Autorización de Descarga requiere definir el centro de rece
 
 Al crear la autorización, se actualiza el volumen reservado del tanque. Si se modifica la cantidad planificada o el tanque seleccionado, se recalcula la reserva correspondiente. Si la orden se anula, el volumen reservado se libera.
 
+**Órdenes de Entrega y existencias:** cuando una Orden de Entrega indica un tanque de origen, el sistema convierte la cantidad planificada a litros con la densidad del producto y verifica que el tanque tenga existencias suficientes (volumen ocupado). Si no alcanzan, rechaza la orden. Al crearla se descuenta ese volumen del tanque; si la orden se modifica, se cancela o se elimina, el volumen se devuelve sin superar la capacidad máxima. En pantalla, la lista de tanques muestra la capacidad disponible en las descargas y las existencias en las entregas.
+
 ### 2.7. Integridad Referencial en Maestros (Modificación y Baja)
 
 Los registros maestros asociados a operaciones deben protegerse para conservar la trazabilidad histórica de las órdenes, planificaciones, pesadas, tickets y reportes.
 
 Se establecen las siguientes restricciones:
 
-- **Vehículos y Conductores:** no pueden modificarse ni darse de baja cuando tienen Órdenes de Transporte asociadas.
+- **Vehículos y Conductores:** no pueden modificarse ni darse de baja mientras tengan Órdenes de Transporte vigentes (planificadas, replanificadas o en ejecución). Si todas sus OT están cerradas, anuladas o dadas de baja, la baja es posible y la modificación se realiza *por copia*: se crea un registro nuevo con los datos modificados y el original se da de baja, de modo que las OT históricas conservan los datos vigentes en ese momento.
 - **Productos:** no pueden modificarse ni darse de baja cuando tienen detalles de órdenes asociados.
-- **Razones Sociales:** no pueden modificarse ni darse de baja cuando participan en órdenes como clientes, proveedores o transportistas. Además, no pueden darse de baja ni perder el rol de transportista mientras tengan vehículos activos asociados.
+- **Razones Sociales:** no pueden modificarse ni darse de baja mientras participen en órdenes en curso (como transportista en una OT vigente, o como cliente o proveedor en una orden comercial abierta). Si solo tienen órdenes históricas, la baja como transportista es posible y la modificación se realiza por copia, y los vehículos activos pasan al registro nuevo. Además, no pueden darse de baja ni perder el rol de transportista mientras tengan vehículos activos asociados.
 - **Puestos de Expedición y Recepción:** no pueden modificarse ni darse de baja cuando tienen órdenes asociadas.
 - **Tanques:** no pueden darse de baja cuando tienen órdenes asociadas. Se permite corregir su descripción, pero el código y el volumen máximo permanecen bloqueados cuando existen asociaciones. Tampoco se permite reducir la capacidad por debajo del volumen ocupado.
 - **Básculas:** cuando tienen pesadas registradas, no pueden darse de baja ni modificarse sus datos identificatorios, como descripción, serie, lote o dirección IP. Únicamente se permite renovar el certificado habilitado y actualizar su fecha de vencimiento.
 
 Estas restricciones permiten preservar la integridad de las relaciones entre los datos maestros y las operaciones realizadas, evitando modificaciones que puedan comprometer la información histórica del sistema.
+
+### 2.8. Fecha y hora
+
+Todas las fechas y horas del sistema (pesadas, tickets, reportes, auditoría y validaciones de «no anterior a hoy») se registran y muestran en el huso horario de Buenos Aires (UTC-3), independientemente de la zona horaria del servidor o del navegador. Los tokens de sesión y el segundo factor (TOTP) siguen utilizando UTC, como corresponde a sus estándares.
 
 ## 3. Arquitectura Técnica para Implementación
 

@@ -4,9 +4,9 @@ Guía completa para levantar el sistema en un entorno local: base de datos, dato
 
 ## Requisitos previos
 
-- **SQL Server:** SQL Server Express (instancia `.\SQLEXPRESS`) o SQL Server LocalDB (instancia `(localdb)\MSSQLLocalDB`, incluida con Visual Studio).
+- **SQL Server:** SQL Server Express (instancia `.\SQLEXPRESS`) o SQL Server LocalDB (instancia `(localdb)\MSSQLLocalDB`, incluida con Visual Studio). Se requiere la versión **2016 o posterior**: la función `dbo.fn_AhoraBuenosAires` usa `AT TIME ZONE` para registrar la hora de Buenos Aires.
 - **Visual Studio 2022 o posterior** con la carga de trabajo *Almacenamiento y procesamiento de datos* (SQL Server Data Tools), para publicar el proyecto de base de datos. Como alternativa sin interfaz gráfica se puede usar MSBuild y `sqlpackage` (ver más abajo).
-- **.NET SDK 10**.
+- **.NET SDK 10**. El backend toma la hora de Buenos Aires de la base de zonas horarias del sistema. En Linux o contenedores conviene tener instalado `tzdata`; si no está disponible, se usa UTC-3 fijo, que es exacto para Argentina.
 - **Node.js** (versión LTS) y npm.
 - **sqlcmd** (incluido con SQL Server o instalable por separado), para cargar los datos de demostración.
 

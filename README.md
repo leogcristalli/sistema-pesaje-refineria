@@ -1,5 +1,3 @@
-
-
 # CILP — Sistema de Gestión y Automatización de Pesajes
 
 Aplicación web para planificar, ejecutar y auditar el pesaje de camiones que ingresan y egresan de una refinería, desde la orden de transporte hasta el ticket de báscula y los reportes de gestión.
@@ -74,6 +72,8 @@ flowchart LR
 - **Auditoría por usuario vía `CONTEXT_INFO` y triggers.** Un interceptor de EF Core ejecuta `dbo.pr_context_save` con el ID de red del token en cada apertura de conexión. Los valores por defecto y los triggers leen ese contexto con `dbo.fn_GetCurrentUser()`, de modo que cada registro queda a nombre de la persona y no de la cuenta técnica del servidor.
 - **Device Connector detrás de `IDeviceConnector`.** La lectura de básculas y la detección de patentes se abstraen en una interfaz. Incluye `SimulatedDeviceConnector` (básculas y cámara simuladas) e `ImagenDeviceConnector` (`Hardware:Modo = "Imagen"`), que lee capturas de `Backend/camaras/` con Tesseract, tolera errores de OCR contra las órdenes pendientes y genera automáticamente imágenes para vehículos sin captura.
 - **Validación de pesadas automáticas contra la lectura de la báscula.** Una pesada se registra como automática solo si el peso coincide exactamente con la última lectura de esa báscula para esa orden, y la lectura se consume al usarse. Cualquier valor tipeado o editado se registra como ingreso manual con motivo obligatorio.
+- **Fechas y horas en huso horario de Buenos Aires.** El backend toma la hora de una clase `Reloj` (UTC-3, sin depender de la zona del servidor), la base de datos usa `dbo.fn_AhoraBuenosAires()` en los valores por defecto y triggers de auditoría, y el frontend formatea con `common/fechas.js`. Los tokens JWT y el TOTP siguen en UTC.
+- **Baja y modificación de maestros sin perder el histórico.** Vehículos, conductores y razones sociales solo se bloquean si tienen órdenes de transporte vigentes. Con órdenes solo históricas, la baja es lógica y la modificación se hace por copia (registro nuevo y el original dado de baja), de modo que las órdenes cerradas conservan los datos de su momento.
 - **Scripts de demo idempotentes.** Los datos de sistema se cargan con `MERGE` en cada publicación, los datos iniciales solo insertan lo que falta y los scripts de demostración pueden ejecutarse repetidamente sin duplicar datos; `reset_demo.sql` devuelve la demo a su estado inicial.
 
 ## Inicio rápido
@@ -148,4 +148,3 @@ Ambos usuarios deben configurar el doble factor de autenticación durante su pri
 - [Especificación funcional](Docs/CUs.md): casos de uso y reglas de negocio.
 - [Justificación de tecnologías](Docs/Justificacion_Tecnologia.md): elección del stack y herramientas para la toma de decisiones.
 - [Diagrama entidad-relación](Docs/DER.png): modelo de datos. Corresponde a una etapa anterior del diseño y puede no coincidir exactamente con el esquema actual; la referencia vigente es `Database/Balanza.CILP.DataBase/tables`.
-

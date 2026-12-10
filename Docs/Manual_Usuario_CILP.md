@@ -113,7 +113,7 @@ El sistema distingue tres entidades:
 
 - **Autorización de Descarga:** representa una operación de recepción de producto.
 - **Orden de Entrega:** representa una operación de despacho de producto.
-- **Orden de Transporte (OT):** organiza el transporte asociado a una o más posiciones de las órdenes comerciales y habilita el circuito operativo de pesaje.
+- **Orden de Transporte (OT):** organiza el transporte de una orden comercial con un vehículo y un conductor determinados y habilita el circuito operativo de pesaje.
 
 Estas entidades tienen responsabilidades y ciclos de gestión diferentes. La Autorización de Descarga y la Orden de Entrega no deben confundirse con la Orden de Transporte.
 
@@ -127,7 +127,7 @@ La información de la autorización contempla los datos necesarios para identifi
 
 En las operaciones que requieren asignación de almacenamiento, se debe considerar el tanque de destino y la disponibilidad de capacidad correspondiente.
 
-La autorización debe encontrarse en estado **Definitivo** para poder asociarse a una Orden de Transporte.
+La autorización debe estar abierta (ni cerrada ni anulada) y no tener otra Orden de Transporte para poder asociarse a una. Al asociarla, pasa de **Borrador** a **Planificado**.
 
 Las acciones disponibles sobre una autorización dependen de su estado y de las relaciones que tenga con otras órdenes. La anulación y la eliminación son operaciones diferentes: la anulación conserva el registro y su motivo, mientras que la eliminación está sujeta a las restricciones de integridad del sistema.
 
@@ -143,15 +143,17 @@ El peso y el volumen se relacionan mediante la densidad del producto. El sistema
 
 La disponibilidad de producto en los tanques debe contemplar las cantidades comprometidas por otras operaciones, de acuerdo con las reglas de reserva definidas para el sistema.
 
-La Orden de Entrega debe encontrarse en estado **Definitivo** para poder asociarse a una Orden de Transporte.
+El tanque de origen es opcional. Cuando se informa, la lista muestra las **existencias** de cada tanque (el volumen que contiene) y el sistema no permite despachar más de lo que hay: si el volumen requerido supera las existencias, aparece el aviso «Existencias insuficientes» y no se puede guardar. La cantidad se descuenta del tanque al crear la orden y se devuelve si la orden se modifica, se cancela o se elimina.
+
+La Orden de Entrega debe estar abierta (ni cerrada ni anulada) y no tener otra Orden de Transporte para poder asociarse a una. Al asociarla, pasa de **Borrador** a **Planificado**. El estado **Definitivo** corresponde a la orden ya cerrada con sus dos pesadas.
 
 La anulación y la eliminación están sujetas a condiciones diferentes. Una orden anulada conserva su registro y el motivo informado; la eliminación solo puede realizarse cuando se cumplen las restricciones de integridad correspondientes.
 
 ### 7.3. Órdenes de Transporte
 
-La Orden de Transporte es la entidad que organiza el traslado que se realizará con un vehículo y un conductor determinados. Puede relacionar una o más órdenes comerciales y contiene las posiciones asignadas al transporte.
+La Orden de Transporte (OT) es la entidad que organiza el traslado que se realizará con un vehículo y un conductor determinados para una Autorización de Descarga o una Orden de Entrega. Cada orden comercial tiene, como máximo, una OT.
 
-El usuario con rol **Planificador de Carga** o **Planificador de Descarga** ingresa a **Órdenes de Transporte** para consultar, crear, visualizar, modificar o eliminar órdenes, según su estado y las acciones habilitadas.
+El usuario con rol **Planificador de Carga** o **Planificador de Descarga** ingresa a **Órdenes de Transporte** para consultar, crear, visualizar, modificar, replanificar o eliminar órdenes, según su estado y las acciones habilitadas.
 
 #### Información de cabecera
 
@@ -167,96 +169,48 @@ La cabecera de una Orden de Transporte contempla:
 - Fecha de Replanificación.
 - Motivo de Replanificación.
 
-Las fechas de planificación y ejecución son administradas por el sistema según el avance de la operación.
+La fecha planificada la indica el usuario; las demás fechas son administradas por el sistema según el avance de la operación.
 
-#### Entregas y despachos asociados
+#### Orden comercial asociada
 
-La OT puede relacionarse con una o más Autorizaciones de Descarga u Órdenes de Entrega.
+La OT se crea sobre una Autorización de Descarga u Orden de Entrega abierta (ni cerrada ni anulada) que todavía no tenga una OT. Se muestran el número de la orden, el producto, el peso, el cliente o proveedor y la fecha.
 
-Para cada documento asociado se identifica, entre otros datos:
-
-- Número de la orden comercial.
-- Tipo de documento.
-- Cliente o proveedor.
-- Producto.
-- Peso y unidad de medida.
-- Volumen y unidad de medida.
-
-La orden comercial asociada debe encontrarse en estado **Definitivo**.
-
-#### Posiciones asignadas al transporte
-
-La asignación al transporte se realiza mediante posiciones. Cada posición permite identificar:
-
-- Orden comercial relacionada.
-- Número de posición.
-- Cantidad planificada.
-- Unidad de medida de la cantidad planificada.
-- Cantidad planificada expresada en kilogramos.
-- Precintos desde y hasta.
-
-El número de posición debe ser único dentro de la Orden de Transporte. La cantidad planificada debe ser mayor que cero y respetar las cantidades de la orden comercial asociada. La suma de las cantidades asignadas debe corresponder al total de la orden comercial.
-
-#### Plan de carga o descarga
-
-El plan permite visualizar la distribución de las cantidades por producto y posición, incluyendo:
-
-- Producto.
-- Posición.
-- Cantidad planificada.
-- Cantidad no asignada.
-- Cantidad asignada en tanque.
-
-Esta información permite controlar cómo se distribuye la operación entre las posiciones y los recursos de almacenamiento involucrados.
+La cantidad de la OT es el peso total de la orden comercial y no se edita en la OT. Si hay que cambiarla, se modifica la orden comercial.
 
 #### Crear una Orden de Transporte
 
 1. Ingrese a **Órdenes de Transporte**.
 2. Seleccione la opción para crear una nueva OT.
-3. Seleccione el transportista.
-4. Seleccione el vehículo correspondiente al transportista.
-5. Seleccione el conductor.
-6. Asocie la Autorización de Descarga o la Orden de Entrega que se encuentre en estado Definitivo.
-7. Complete las posiciones asignadas al transporte, indicando las cantidades, unidades de medida y precintos correspondientes.
-8. Revise el plan de carga o descarga y la distribución de cantidades.
-9. Guarde la información para continuar con la planificación o utilice **Finalizar Planificación** cuando la información esté completa y validada.
+3. Seleccione la Autorización de Descarga o la Orden de Entrega que desea transportar.
+4. Indique la fecha planificada (no puede ser anterior a hoy).
+5. Seleccione el transportista.
+6. Seleccione el vehículo. La lista muestra la capacidad útil de cada uno (peso máximo menos peso sin carga) y deshabilita los que no pueden llevar la carga.
+7. Seleccione el conductor.
+8. Guarde con **Crear OT**.
 
-Una nueva Orden de Transporte comienza en la etapa de **Planificación**. Al finalizar la planificación, el sistema registra la fecha de fin de planificación y la orden pasa al estado **Planificado**.
-
-La opción de guardar permite conservar el avance de la planificación sin confundirlo con la finalización de esa etapa.
+Al guardar, la OT queda en estado **Planificado** y la orden comercial asociada pasa de Borrador a Planificado.
 
 #### Validaciones de la Orden de Transporte
 
 Al crear o modificar una OT, el sistema controla, entre otros aspectos:
 
-- El transportista debe estar registrado como una Razón Social con el rol Transportista.
-- El vehículo debe pertenecer al transportista seleccionado.
-- El vehículo no puede estar asignado a otra Orden de Transporte activa en los estados que impiden su reutilización.
-- La orden comercial asociada debe encontrarse en estado Definitivo.
-- Los números de posición no pueden repetirse dentro de la misma OT.
-- Las cantidades planificadas deben ser mayores que cero.
-- Las cantidades asignadas deben respetar el peso de la orden comercial.
-- La cantidad total distribuida entre las posiciones debe coincidir con el peso de la orden comercial.
-- La cantidad planificada en kilogramos debe respetar el límite de peso máximo del vehículo.
-- Los precintos deben cumplir con el formato numérico y las condiciones requeridas.
+- La orden comercial debe estar abierta y activa (ni cerrada ni anulada).
+- La cantidad debe ser mayor que cero, con hasta dos decimales.
+- La fecha planificada no puede ser anterior a hoy (al crear la OT).
+- El transportista, el vehículo y el conductor deben existir y estar activos.
+- La cantidad no puede superar la capacidad útil del vehículo (peso máximo menos peso sin carga). Esto evita crear órdenes que luego no se puedan pesar.
 
 Si alguna validación no se cumple, el sistema informa el error y no permite completar la operación.
 
 #### Modificar y replanificar una Orden de Transporte
 
-La modificación de una OT depende de su estado.
+La modificación, la replanificación y la eliminación están habilitadas mientras la orden esté abierta y sin pesadas registradas. La primera pesada pasa la OT a **Ejecución** y, desde ese momento, ya no puede modificarse, replanificarse ni eliminarse. Al completarse la segunda pesada, la OT pasa a **Ejecutado** y la orden comercial a **Definitivo**.
 
-Durante las etapas de **Planificación** y **Replanificación**, el sistema permite continuar modificando la información y ofrece las acciones correspondientes para guardar, cancelar la modificación o finalizar la planificación.
-
-Cuando la OT se encuentra en estado **Planificado** o **Ejecución**, se habilita la acción **Replanificar**.
-
-La replanificación permite modificar la programación de la operación y requiere informar un motivo. El sistema registra la fecha de replanificación y el motivo para conservar la trazabilidad del cambio.
-
-La replanificación no debe confundirse con una modificación general de los datos de la orden: es una acción específica del ciclo de vida de la OT.
+La fecha planificada no se cambia desde la modificación general: se utiliza la acción **Replanificar**, que requiere una nueva fecha (distinta de la actual y no anterior a hoy) y el motivo del cambio, de hasta 500 caracteres. La OT pasa al estado **Replanificado** y el sistema registra la fecha de replanificación y el motivo para conservar la trazabilidad.
 
 #### Eliminar una Orden de Transporte
 
-La eliminación de una OT requiere confirmación del usuario y está sujeta a las restricciones de integridad del sistema. No debe confundirse con la anulación de una Autorización de Descarga o de una Orden de Entrega.
+La eliminación de una OT requiere confirmación del usuario y solo es posible si no tiene pesadas registradas. Elimina la OT y su planificación, y conserva la Autorización de Descarga o la Orden de Entrega, que vuelve a Borrador si no le quedan otras OT activas. No debe confundirse con la anulación de una Autorización de Descarga o de una Orden de Entrega.
 
 ### 7.4. Identificar el vehículo para registrar una pesada
 
@@ -468,7 +422,7 @@ Los maestros cuentan con controles para preservar la integridad de la informaci�
 
 Se administran el nombre, apellido, tipo de documento y número de documento.
 
-No se puede modificar ni dar de baja un conductor que tenga Órdenes de Transporte asociadas.
+No se puede modificar ni dar de baja un conductor que tenga Órdenes de Transporte vigentes (planificadas, replanificadas o en ejecución). Cuando todas sus órdenes están cerradas o anuladas, se puede dar de baja y también modificar: la modificación crea un registro nuevo y las órdenes históricas conservan los datos anteriores.
 
 #### Productos
 
@@ -482,7 +436,7 @@ No se puede modificar ni dar de baja un producto que tenga órdenes asociadas.
 
 Se administran la descripción, el CUIT y los roles que puede desempeñar la entidad: Cliente, Proveedor y Transportista.
 
-No se puede modificar ni dar de baja una razón social que tenga órdenes asociadas. Tampoco se puede dar de baja ni quitar el rol Transportista mientras tenga vehículos activos asociados.
+No se puede modificar ni dar de baja una razón social que tenga órdenes en curso (una OT vigente como transportista o una orden comercial abierta como cliente o proveedor). Cuando solo tiene órdenes cerradas o anuladas, se puede modificar —se crea un registro nuevo y los vehículos activos pasan a él— y dar de baja como transportista. Tampoco se puede dar de baja ni quitar el rol Transportista mientras tenga vehículos activos asociados.
 
 #### Tanques
 
@@ -508,7 +462,7 @@ Se administran los datos del vehículo, su patente, sus pesos, volumen y razón 
 
 Los pesos y el volumen deben ser mayores que cero. El peso máximo debe superar al peso sin carga. La patente de chasis no puede repetirse entre vehículos activos y la razón social debe encontrarse activa.
 
-No se puede modificar ni dar de baja un vehículo que tenga Órdenes de Transporte asociadas.
+No se puede modificar ni dar de baja un vehículo que tenga Órdenes de Transporte vigentes (planificadas, replanificadas o en ejecución). Cuando todas sus órdenes están cerradas o anuladas, se puede dar de baja y también modificar: la modificación crea un registro nuevo y las órdenes históricas conservan la patente y los datos anteriores.
 
 #### Dispositivos de Detección
 
@@ -589,33 +543,37 @@ R: El peso registrado supera el límite configurado para el vehículo. Verifique
 
 R: Se intentó registrar como automática una pesada cuyo valor no coincide con una lectura reciente del equipo. Vuelva a leer la báscula o realice un ingreso manual e informe el motivo.
 
-**P: No puedo finalizar la planificación de una Orden de Transporte.**
+**P: No puedo guardar una Orden de Transporte.**
 
-R: Revise que se hayan completado los datos obligatorios de la cabecera, los documentos comerciales asociados y las posiciones. Controle también que las cantidades asignadas coincidan con el total de la orden comercial y que el vehículo pertenezca al transportista seleccionado.
+R: Revise que estén completos la orden comercial, la fecha planificada, el transportista, el vehículo y el conductor, que la fecha no sea anterior a hoy y que todos los datos seleccionados estén activos. Revise también que el vehículo tenga capacidad suficiente para la cantidad de la orden.
 
 **P: No puedo asignar un vehículo a una Orden de Transporte.**
 
-R: Verifique que el vehículo pertenezca al transportista seleccionado y que no esté asignado a otra OT activa en un estado que impida su reutilización.
+R: Verifique que el vehículo esté activo y que su capacidad útil (peso máximo menos peso sin carga) alcance para la cantidad de la orden. En la lista, los vehículos que no alcanzan aparecen deshabilitados con la indicación «no entra la carga».
 
 **P: No puedo asociar una Autorización de Descarga o una Orden de Entrega a una OT.**
 
-R: La orden comercial debe encontrarse en estado Definitivo para poder asociarse a una Orden de Transporte.
+R: La orden comercial debe estar abierta (ni cerrada ni anulada) y no tener ya una Orden de Transporte. La pantalla solo ofrece las órdenes que cumplen esas condiciones.
 
 **P: No puedo replanificar una Orden de Transporte.**
 
-R: La acción depende del estado de la OT. La replanificación está habilitada para las órdenes que se encuentran en los estados previstos para esa operación. Recuerde que debe informar el motivo del cambio.
+R: La replanificación solo está habilitada mientras la orden esté abierta y sin pesadas registradas: no se puede replanificar una OT en Ejecución ni Ejecutado. Debe informar el motivo y una nueva fecha, distinta de la actual y no anterior a hoy.
 
 **P: Al crear o modificar una Orden de Transporte aparece un error de cantidad o capacidad.**
 
-R: Revise las cantidades de las posiciones, la suma total asignada y el peso máximo del vehículo. Las cantidades de las posiciones deben respetar el peso de la orden comercial y la capacidad del vehículo.
+R: La cantidad de la orden (su peso total) no puede superar la capacidad útil del vehículo (peso máximo menos peso sin carga). Elija otro vehículo o reduzca la cantidad de la orden comercial.
 
 **P: Al crear o modificar una Autorización de Descarga aparece un error de capacidad.**
 
 R: El tanque seleccionado puede no tener capacidad disponible para la operación. Revise el volumen requerido y la disponibilidad del tanque.
 
+**P: Al crear una Orden de Entrega con tanque de origen aparece «Existencias insuficientes».**
+
+R: El volumen requerido (la cantidad convertida a litros con la densidad del producto) supera lo que el tanque contiene. Elija otro tanque, reduzca la cantidad o cree la orden sin tanque de origen.
+
 **P: No puedo modificar o dar de baja un maestro.**
 
-R: Es una protección del sistema para conservar la trazabilidad. Algunos registros no pueden modificarse ni darse de baja cuando tienen órdenes o pesadas asociadas. Revise el mensaje que muestra la aplicación para conocer la restricción específica.
+R: Es una protección del sistema para conservar la trazabilidad. Algunos registros no pueden modificarse ni darse de baja cuando tienen órdenes en curso o pesadas asociadas. Los vehículos, conductores y razones sociales cuyas órdenes ya están cerradas o anuladas sí pueden darse de baja o modificarse. Revise el mensaje que muestra la aplicación para conocer la restricción específica.
 
 **P: Hubo un error al guardar.**
 

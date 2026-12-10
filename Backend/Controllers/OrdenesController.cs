@@ -331,6 +331,15 @@ namespace Backend.Controllers
                 return BadRequest("La orden ya fue cerrada con sus pesadas y no puede modificarse.");
             if (!orden.Activo || !detalle.Activo)
                 return BadRequest("La orden está anulada y no puede modificarse.");
+
+            // Una Orden de Entrega planificada ya no puede modificarse.
+            if (tipoOrden == TipoOrdenEntrega &&
+                orden.Id_EstadoOrden == EstadoOrdenPlanificado)
+            {
+                return BadRequest(
+                    "La Orden de Entrega ya está planificada y no puede modificarse.");
+            }
+
             if (await TienePesadasAsync(idDetalle))
                 return BadRequest("La orden ya tiene pesadas registradas y no puede modificarse.");
 

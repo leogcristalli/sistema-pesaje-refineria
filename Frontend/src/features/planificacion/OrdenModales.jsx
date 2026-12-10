@@ -10,6 +10,7 @@ export const TIPO_ENTREGA = 1;            // t_TipoOrden
 export const TIPO_DESCARGA = 2;
 const ORDEN_BORRADOR = 1;                 // t_EstadoOrden
 const ORDEN_DEFINITIVO = 2;
+const ORDEN_PLANIFICADO = 4;
 const ORDEN_ANULADO = 5;
 const OT_EN_EJECUCION = 3;                // t_EstadoOrdenTransporte
 const OT_EJECUTADO = 5;
@@ -49,10 +50,21 @@ export const esEditable = (item) => {
         && item.id_EstadoOrdenTransporte !== OT_EN_EJECUCION && item.id_EstadoOrdenTransporte !== OT_EJECUTADO;
 };
 
-// Orden comercial editable: abierta (ni cerrada ni anulada) y sin pesadas
+// Orden comercial editable: abierta y sin pesadas.
+// Las Órdenes de Entrega dejan de ser editables cuando pasan a Planificado.
 export const esOrdenComercialEditable = (detalle) => {
     const orden = detalle?.orden;
-    return orden?.activo !== false && !orden?.fechaCierre && !detalle?.tienePesadas;
+
+    if (
+        orden?.id_TipoOrden === TIPO_ENTREGA &&
+        orden?.id_EstadoOrden === ORDEN_PLANIFICADO
+    ) {
+        return false;
+    }
+
+    return orden?.activo !== false &&
+        !orden?.fechaCierre &&
+        !detalle?.tienePesadas;
 };
 
 export const esOrdenComercialCancelable = (detalle) => {

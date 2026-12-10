@@ -184,7 +184,7 @@ La cantidad de la OT es el peso total de la orden comercial y no se edita en la 
 3. Seleccione la Autorización de Descarga o la Orden de Entrega que desea transportar.
 4. Indique la fecha planificada (no puede ser anterior a hoy).
 5. Seleccione el transportista.
-6. Seleccione el vehículo. La lista muestra la capacidad útil de cada uno (peso máximo menos peso sin carga) y deshabilita los que no pueden llevar la carga.
+6. Seleccione el vehículo. La lista se habilita una vez elegido el transportista y muestra solo los vehículos que pertenecen a ese transportista. Para cada uno se indica la capacidad útil (peso máximo menos peso sin carga) y se deshabilitan los que no pueden llevar la carga. Si cambia de transportista, debe volver a elegir el vehículo.
 7. Seleccione el conductor.
 8. Guarde con **Crear OT**.
 
@@ -198,6 +198,8 @@ Al crear o modificar una OT, el sistema controla, entre otros aspectos:
 - La cantidad debe ser mayor que cero, con hasta dos decimales.
 - La fecha planificada no puede ser anterior a hoy (al crear la OT).
 - El transportista, el vehículo y el conductor deben existir y estar activos.
+- El vehículo debe pertenecer al transportista seleccionado.
+- El vehículo no puede estar asignado a otra Orden de Transporte en estado Planificado, Ejecución o Replanificado. Al modificar una OT, su propio vehículo no se considera ocupado.
 - La cantidad no puede superar la capacidad útil del vehículo (peso máximo menos peso sin carga). Esto evita crear órdenes que luego no se puedan pesar.
 
 Si alguna validación no se cumple, el sistema informa el error y no permite completar la operación.
@@ -220,7 +222,7 @@ Para identificar el vehículo se puede utilizar la patente o la detección media
 
 #### Búsqueda por patente
 
-1. Ingrese la patente del vehículo en el campo de consulta.
+1. Ingrese la patente del vehículo en el campo de consulta. Debe contener únicamente caracteres alfanuméricos y tener una longitud máxima de 8 caracteres.
 2. Haga clic en **Buscar por Patente**.
 3. El sistema busca la Orden de Transporte pendiente correspondiente al vehículo.
 
@@ -316,6 +318,14 @@ Incluye:
 - **Duración Promedio de Orden de Transporte (CU082):** muestra el tiempo transcurrido entre la primera y la última pesada de cada OT, su distribución por rangos y el detalle por orden.
 - **Frecuencia de Ocupación por Báscula (CU083):** muestra la cantidad y el porcentaje de pesadas registradas por báscula, incluyendo los ingresos manuales que no utilizaron una báscula.
 
+Para consultar cualquiera de estos indicadores:
+
+1. Ingrese a la pestaña correspondiente.
+2. Complete **Fecha Desde** y **Fecha Hasta**.
+3. Ejecute la consulta.
+
+El rango de fechas es obligatorio y debe ser válido: la fecha Desde no puede ser posterior a la fecha Hasta. Si el rango no es válido, el sistema informa el error y no ejecuta la consulta.
+
 ### 8.2. Movimientos por Período (CU080)
 
 1. Ingrese a la pestaña **Movimientos por Período**.
@@ -331,8 +341,10 @@ El reporte presenta los movimientos ejecutados en el período, con sus valores d
 ### 8.3. Movimientos por Producto (CU081)
 
 1. Ingrese a la pestaña **Por Producto**.
-2. Complete el rango de fechas solicitado.
+2. Si desea limitar la consulta, complete **Fecha Desde** y **Fecha Hasta**.
 3. Ejecute la consulta.
+
+Cuando se informan ambas fechas, el rango debe ser válido: la fecha Desde no puede ser posterior a la fecha Hasta. Si el rango no es válido, el sistema informa el error y no ejecuta la consulta.
 
 El reporte presenta por producto la cantidad de órdenes, el total planificado, el peso neto real y el promedio por orden.
 
@@ -371,8 +383,14 @@ Los datos contemplados incluyen:
 - Tipo de documento.
 - Número de documento.
 - Contraseña.
+- Roles asignados.
 
 El ID de red debe ser único, incluso respecto de usuarios dados de baja.
+
+El número de documento debe respetar el formato correspondiente al tipo seleccionado:
+
+- **DNI:** únicamente números, con una longitud de 7 u 8 dígitos.
+- **CUIL:** únicamente números, con una longitud de 11 dígitos.
 
 En el alta, la contraseña es obligatoria. Al modificar un usuario, si el campo de contraseña se deja vacío, se conserva la contraseña actual.
 
@@ -380,7 +398,7 @@ Las contraseñas se almacenan mediante un mecanismo de hash seguro y no reversib
 
 #### Roles asignados
 
-En la administración del usuario se pueden asignar los roles correspondientes.
+En la administración del usuario se pueden asignar los roles correspondientes. Es obligatorio asignar al menos un rol válido para crear o modificar un usuario. El sistema no permite guardar una asignación vacía.
 
 Un usuario sin roles no puede iniciar sesión. Todo usuario que tenga al menos un rol asignado debe configurar y utilizar el segundo factor de autenticación.
 
@@ -422,6 +440,11 @@ Los maestros cuentan con controles para preservar la integridad de la informaci�
 
 Se administran el nombre, apellido, tipo de documento y número de documento.
 
+El número de documento debe respetar el formato correspondiente al tipo seleccionado:
+
+- **DNI:** únicamente números, con una longitud de 7 u 8 dígitos.
+- **CUIL:** únicamente números, con una longitud de 11 dígitos.
+
 No se puede modificar ni dar de baja un conductor que tenga Órdenes de Transporte vigentes (planificadas, replanificadas o en ejecución). Cuando todas sus órdenes están cerradas o anuladas, se puede dar de baja y también modificar: la modificación crea un registro nuevo y las órdenes históricas conservan los datos anteriores.
 
 #### Productos
@@ -435,6 +458,10 @@ No se puede modificar ni dar de baja un producto que tenga órdenes asociadas.
 #### Razones Sociales
 
 Se administran la descripción, el CUIT y los roles que puede desempeñar la entidad: Cliente, Proveedor y Transportista.
+
+El CUIT debe contener exactamente 11 caracteres numéricos y ser único. Es obligatorio asignar al menos uno de los roles disponibles: Cliente, Proveedor o Transportista.
+
+Al crear o modificar una Autorización de Descarga, el Proveedor seleccionado debe ser una Razón Social activa que tenga asignado el rol Proveedor. Al crear o modificar una Orden de Entrega, el Cliente seleccionado debe ser una Razón Social activa que tenga asignado el rol Cliente.
 
 No se puede modificar ni dar de baja una razón social que tenga órdenes en curso (una OT vigente como transportista o una orden comercial abierta como cliente o proveedor). Cuando solo tiene órdenes cerradas o anuladas, se puede modificar —se crea un registro nuevo y los vehículos activos pasan a él— y dar de baja como transportista. Tampoco se puede dar de baja ni quitar el rol Transportista mientras tenga vehículos activos asociados.
 
@@ -458,9 +485,9 @@ Si una báscula tiene pesadas registradas, no se puede dar de baja ni cambiar su
 
 #### Vehículos
 
-Se administran los datos del vehículo, su patente, sus pesos, volumen y razón social asociada.
+Se administran los datos del vehículo, su patente, sus pesos, volumen y razón social asociada. La razón social es el transportista al que pertenece el vehículo; al cargar o editar un vehículo se elige entre las razones sociales con rol Transportista. Ese vínculo se utiliza luego al crear una Orden de Transporte: solo pueden asignarse vehículos del transportista elegido.
 
-Los pesos y el volumen deben ser mayores que cero. El peso máximo debe superar al peso sin carga. La patente de chasis no puede repetirse entre vehículos activos y la razón social debe encontrarse activa.
+Los pesos y el volumen deben ser mayores que cero. El peso máximo debe superar al peso sin carga. La patente de chasis no puede repetirse entre vehículos activos y la razón social debe encontrarse activa. Una razón social no puede darse de baja ni perder el rol de transportista mientras tenga vehículos activos.
 
 No se puede modificar ni dar de baja un vehículo que tenga Órdenes de Transporte vigentes (planificadas, replanificadas o en ejecución). Cuando todas sus órdenes están cerradas o anuladas, se puede dar de baja y también modificar: la modificación crea un registro nuevo y las órdenes históricas conservan la patente y los datos anteriores.
 
@@ -529,7 +556,7 @@ R: Sus roles no incluyen esa pantalla. Solicite al Administrador de Sistema que 
 
 **P: El vehículo está en la báscula, pero no aparece su orden.**
 
-R: La búsqueda muestra las operaciones pendientes de pesaje. Verifique que exista una Orden de Transporte asociada al vehículo, que se haya finalizado su planificación y que no esté cerrada o eliminada.
+R: La búsqueda muestra las operaciones pendientes de pesaje. Verifique que exista una Orden de Transporte asociada al vehículo, que no esté cerrada, anulada ni eliminada y que todavía no tenga sus dos pesadas completas.
 
 **P: Al registrar una pesada aparece «Peso fuera de tolerancia».**
 
@@ -549,7 +576,7 @@ R: Revise que estén completos la orden comercial, la fecha planificada, el tran
 
 **P: No puedo asignar un vehículo a una Orden de Transporte.**
 
-R: Verifique que el vehículo esté activo y que su capacidad útil (peso máximo menos peso sin carga) alcance para la cantidad de la orden. En la lista, los vehículos que no alcanzan aparecen deshabilitados con la indicación «no entra la carga».
+R: Verifique que el vehículo esté activo, que pertenezca al transportista elegido (la lista solo muestra los de ese transportista), que no esté asignado a otra Orden de Transporte Planificada, Replanificada o en Ejecución y que su capacidad útil (peso máximo menos peso sin carga) alcance para la cantidad de la orden. Los vehículos que no alcanzan aparecen deshabilitados con la indicación «no entra la carga». Si el vehículo está en otra OT vigente, finalice o anule esa orden, o elija otro vehículo.
 
 **P: No puedo asociar una Autorización de Descarga o una Orden de Entrega a una OT.**
 

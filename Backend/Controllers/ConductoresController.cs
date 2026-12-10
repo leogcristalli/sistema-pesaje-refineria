@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Backend.Auth;
 using Backend.Data;
 using Backend.Models;
+using Backend.Infrastructure;
 
 namespace Backend.Controllers
 {
@@ -31,6 +32,14 @@ namespace Backend.Controllers
         private Task<bool> TipoDocumentoValidoAsync(byte idTipo) =>
             _context.TiposDocumentoIdentidad.AnyAsync(t =>
                 t.Id_TipoDocumentoIdentidad == idTipo && t.Activo);
+
+        // CU016-RN03 / CU018-RN03: el formato del número debe corresponder al tipo de documento.
+        private async Task<string?> FormatoDocumentoInvalidoAsync(byte idTipo, string nroDocumento)
+        {
+            var tipo = await _context.TiposDocumentoIdentidad.AsNoTracking().FirstOrDefaultAsync(t =>
+                t.Id_TipoDocumentoIdentidad == idTipo && t.Activo);
+            return tipo == null ? TipoDocumentoInvalido : FormatoDocumento.Validar(tipo.Descripcion, nroDocumento);
+        }
 
         // Comprueba que el número de documento no esté registrado en otro conductor.
         private async Task<bool> DocumentoDuplicadoAsync(string nroDocumento, int? idExcluir = null)
@@ -63,6 +72,10 @@ namespace Backend.Controllers
             conductor.Nombre = conductor.Nombre.Trim();
             conductor.NroDocumento = conductor.NroDocumento.Trim();
             conductor.Activo = true;
+
+            var errorFormato = await FormatoDocumentoInvalidoAsync(conductor.Id_TipoDocumento, conductor.NroDocumento);
+            if (errorFormato != null)
+                return BadRequest(errorFormato);
 
             if (await DocumentoDuplicadoAsync(conductor.NroDocumento))
                 return Conflict(DocumentoDuplicado);
@@ -109,6 +122,10 @@ namespace Backend.Controllers
                 return BadRequest(TipoDocumentoInvalido);
 
             var nroDocumento = conductor.NroDocumento.Trim();
+
+            var errorFormato = await FormatoDocumentoInvalidoAsync(conductor.Id_TipoDocumento, nroDocumento);
+            if (errorFormato != null)
+                return BadRequest(errorFormato);
 
             if (await DocumentoDuplicadoAsync(nroDocumento, id))
                 return Conflict(DocumentoDuplicado);

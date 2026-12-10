@@ -353,6 +353,9 @@ export const OrdenTransporteFormModal = ({ isOpen, onClose, onSuccess, orden }) 
     const capacidadUtil = (v) => Number(v.pesoMaximo) - Number(v.pesoSinCargas);
     const cantidadOrden = parseFloat(formData.cantidad);
     const noEntra = (v) => cantidadOrden > 0 && cantidadOrden > capacidadUtil(v);
+    // CU073-RN05: sólo se ofrecen los vehículos que pertenecen al transportista elegido.
+    const vehiculosDelTransportista = opciones.vehiculos.filter(
+        v => String(v.id_RazonSocial) === String(formData.id_RazonSocialTransportista));
     const vehiculoElegido = opciones.vehiculos.find(v => String(v.id_Vehiculo) === String(formData.id_Vehiculo));
     const vehiculoSinCapacidad = vehiculoElegido && noEntra(vehiculoElegido);
 
@@ -373,7 +376,12 @@ export const OrdenTransporteFormModal = ({ isOpen, onClose, onSuccess, orden }) 
     const handleChange = (e) => {
         const { name, value } = e.target;
         setError('');
-        setFormData(prev => ({ ...prev, [name]: value }));
+        // Al cambiar de transportista, el vehículo elegido (de otro transportista) deja de valer.
+        setFormData(prev => ({
+            ...prev,
+            [name]: value,
+            ...(name === 'id_RazonSocialTransportista' ? { id_Vehiculo: '' } : {}),
+        }));
     };
 
     const handleSubmit = async (e) => {
@@ -476,9 +484,9 @@ export const OrdenTransporteFormModal = ({ isOpen, onClose, onSuccess, orden }) 
                     <div className="grid grid-cols-2 gap-4">
                         <div>
                             <label className="block text-sm font-semibold text-slate-700 mb-1.5">Vehículo (chasis) *</label>
-                            <select name="id_Vehiculo" value={formData.id_Vehiculo ?? ''} onChange={handleChange} className={claseSelect} required disabled={loadingOpts}>
-                                <option value="">Seleccione vehículo...</option>
-                                {opciones.vehiculos.map(v => (
+                            <select name="id_Vehiculo" value={formData.id_Vehiculo ?? ''} onChange={handleChange} className={claseSelect} required disabled={loadingOpts || !formData.id_RazonSocialTransportista}>
+                                <option value="">{formData.id_RazonSocialTransportista ? 'Seleccione vehículo...' : 'Seleccione primero el transportista'}</option>
+                                {vehiculosDelTransportista.map(v => (
                                     <option key={v.id_Vehiculo} value={v.id_Vehiculo} disabled={noEntra(v)}>
                                         {v.patenteChasis} — útil: {capacidadUtil(v).toLocaleString('es-AR')} kg{noEntra(v) ? ' (no entra la carga)' : ''}
                                     </option>

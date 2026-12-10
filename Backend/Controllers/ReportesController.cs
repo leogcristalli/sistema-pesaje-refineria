@@ -27,10 +27,25 @@ namespace Backend.Controllers
         // Tiempo entre la primera y la última pesada de cada OT (completada = al menos 2 pesadas).
         // Sin pesadas devuelve ceros reales (no datos de ejemplo).
         [HttpGet("duracion-ordenes")]
-        public async Task<ActionResult> GetDuracionOrdenes()
+        public async Task<ActionResult> GetDuracionOrdenes([FromQuery] DateTime? desde, [FromQuery] DateTime? hasta)
         {
-            var pesadas = await _context.Pesadas
-                .AsNoTracking()
+            // Rango opcional de fechas: Desde debe ser menor o igual a Hasta.
+            if (desde.HasValue && hasta.HasValue && desde.Value.Date > hasta.Value.Date)
+                return BadRequest("La fecha Desde debe ser menor o igual a la fecha Hasta.");
+
+            var consulta = _context.Pesadas.AsNoTracking();
+            if (desde.HasValue)
+            {
+                var inicio = desde.Value.Date;
+                consulta = consulta.Where(p => p.Fecha >= inicio);
+            }
+            if (hasta.HasValue)
+            {
+                var limite = hasta.Value.Date.AddDays(1);
+                consulta = consulta.Where(p => p.Fecha < limite);
+            }
+
+            var pesadas = await consulta
                 .Select(p => new
                 {
                     p.Fecha,
@@ -81,10 +96,25 @@ namespace Backend.Controllers
         // CU83: Frecuencia de ocupación por báscula.
         // Lista todas las básculas activas (con 0 si no tienen pesadas) más las pesadas manuales sin báscula.
         [HttpGet("ocupacion-basculas")]
-        public async Task<ActionResult> GetOcupacionBasculas()
+        public async Task<ActionResult> GetOcupacionBasculas([FromQuery] DateTime? desde, [FromQuery] DateTime? hasta)
         {
-            var porBascula = await _context.Pesadas
-                .AsNoTracking()
+            // Rango opcional de fechas: Desde debe ser menor o igual a Hasta.
+            if (desde.HasValue && hasta.HasValue && desde.Value.Date > hasta.Value.Date)
+                return BadRequest("La fecha Desde debe ser menor o igual a la fecha Hasta.");
+
+            var consulta = _context.Pesadas.AsNoTracking();
+            if (desde.HasValue)
+            {
+                var inicio = desde.Value.Date;
+                consulta = consulta.Where(p => p.Fecha >= inicio);
+            }
+            if (hasta.HasValue)
+            {
+                var limite = hasta.Value.Date.AddDays(1);
+                consulta = consulta.Where(p => p.Fecha < limite);
+            }
+
+            var porBascula = await consulta
                 .GroupBy(p => p.Id_Bascula)
                 .Select(g => new { IdBascula = g.Key, Total = g.Count(), Ultima = g.Max(p => p.Fecha) })
                 .ToListAsync();
@@ -300,6 +330,10 @@ namespace Backend.Controllers
             [FromQuery] DateTime? desde,
             [FromQuery] DateTime? hasta)
         {
+            // CU081-RN02: Desde debe ser menor o igual a Hasta.
+            if (desde.HasValue && hasta.HasValue && desde.Value.Date > hasta.Value.Date)
+                return BadRequest("La fecha Desde debe ser menor o igual a la fecha Hasta.");
+
             var desdeEfectivo = desde ?? Reloj.Hoy.AddMonths(-1);
             var hastaEfectivo = hasta?.Date.AddDays(1) ?? Reloj.Hoy.AddDays(1);
 

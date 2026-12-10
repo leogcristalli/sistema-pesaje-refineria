@@ -1,4 +1,3 @@
-
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -6,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Backend.Auth;
 using Backend.Data;
 using Backend.Models;
+using Backend.Infrastructure;
 
 namespace Backend.Controllers
 {
@@ -129,9 +129,15 @@ namespace Backend.Controllers
                     ? $"Ya existe un usuario registrado con el documento {datos.NroDocumento}."
                     : $"El documento {datos.NroDocumento} pertenece a un usuario dado de baja y no puede reutilizarse.";
 
-            if (!await _context.TiposDocumentoIdentidad.AnyAsync(t =>
-                t.Id_TipoDocumentoIdentidad == datos.Id_TipoDocumento && t.Activo))
+            var tipoDocumento = await _context.TiposDocumentoIdentidad.AsNoTracking().FirstOrDefaultAsync(t =>
+                t.Id_TipoDocumentoIdentidad == datos.Id_TipoDocumento && t.Activo);
+            if (tipoDocumento == null)
                 return "El tipo de documento no existe o no está activo.";
+
+            // CU011-RN04 / CU013-RN04: el formato del documento debe corresponder al tipo seleccionado.
+            var errorFormato = FormatoDocumento.Validar(tipoDocumento.Descripcion, datos.NroDocumento);
+            if (errorFormato != null)
+                return errorFormato;
 
             return null;
         }
@@ -258,6 +264,9 @@ namespace Backend.Controllers
                 return NotFound();
 
             var ids = (datos.Roles ?? new List<int>()).Distinct().ToList();
+            // CU011-RN03 / CU013-RN03: el usuario debe tener al menos un rol válido.
+            if (ids.Count == 0)
+                return BadRequest("Debe asignarse al menos un rol válido al usuario.");
             var validos = await _context.Roles.CountAsync(r => r.Activo && ids.Contains(r.Id_Rol));
 
             if (validos != ids.Count)

@@ -32,6 +32,27 @@ namespace Backend.Controllers
             return item;
         }
 
+        // CU037 / CU038: reglas de alta y modificación.
+        private async Task<string?> ValidarReglasAsync(RazonSocial item, int idActual)
+        {
+            // RN03: al menos un rol.
+            if (!item.EsCliente && !item.EsProveedor && !item.EsTransportista)
+                return "Debe marcar al menos una de las opciones: Es Cliente, Es Proveedor o Es Transportista.";
+
+            // RN01: el CUIT tiene 11 dígitos (se admiten los guiones de formato) y es único entre las razones sociales activas.
+            var cuit = (item.CUIT ?? "").Trim();
+            var digitos = new string(cuit.Where(char.IsDigit).ToArray());
+            if (digitos.Length != 11)
+                return "El CUIT debe tener 11 dígitos.";
+
+            var duplicado = await _context.RazonesSociales.AnyAsync(r =>
+                r.Activo && r.Id_RazonSocial != idActual && r.CUIT.Replace("-", "") == digitos);
+            if (duplicado)
+                return $"Ya existe una razón social activa con el CUIT {cuit}.";
+
+            return null;
+        }
+
         [HttpPost]
         public async Task<ActionResult<RazonSocial>> Post(RazonSocial item)
         {
@@ -39,6 +60,9 @@ namespace Backend.Controllers
             item.Descripcion = item.Descripcion.Trim();
             item.CUIT = item.CUIT.Trim();
             item.Activo = true;
+
+            var error = await ValidarReglasAsync(item, 0);
+            if (error != null) return BadRequest(error);
 
             _context.RazonesSociales.Add(item);
             await _context.SaveChangesAsync();
@@ -79,6 +103,9 @@ namespace Backend.Controllers
             {
                 return BadRequest($"No se puede quitar el rol de transportista a \"{existente.Descripcion}\": tiene vehículos activos asociados.");
             }
+
+            var errorReglas = await ValidarReglasAsync(item, id);
+            if (errorReglas != null) return BadRequest(errorReglas);
 
             // Con órdenes históricas (cerradas o anuladas) se modifica "por copia": la fila original
             // queda intacta (dada de baja) y los vehículos activos pasan a la fila nueva.

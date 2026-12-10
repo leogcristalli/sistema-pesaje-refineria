@@ -62,9 +62,9 @@ Este módulo comprende las operaciones de identificación de vehículos, registr
 Este módulo proporciona información sobre los movimientos y el funcionamiento operativo del sistema.
 
 - **CU080:** Reporte de movimientos por período, considerando las órdenes ejecutadas y permitiendo filtrar por fecha de fin de ejecución y tipo de movimiento.
-- **CU081:** Reporte de movimientos por producto.
-- **CU082:** Reporte de duración promedio de las Órdenes de Transporte, calculada a partir del tiempo transcurrido entre la primera y la última pesada registrada.
-- **CU083:** Reporte de frecuencia de uso por báscula, calculada a partir de la cantidad de pesadas registradas, como indicador para el análisis y la optimización del flujo operativo.
+- **CU081:** Reporte de movimientos por producto, con filtro opcional por fecha de fin de ejecución y validación del rango cuando se informan ambas fechas.
+- **CU082:** Reporte de duración promedio de las Órdenes de Transporte, calculada a partir del tiempo transcurrido entre la primera y la última pesada registrada, con filtro obligatorio por fecha de fin de ejecución.
+- **CU083:** Reporte de frecuencia de uso por báscula, calculada a partir de la cantidad de pesadas registradas, con filtro obligatorio por fecha y validación del rango informado.
 
 ## 2. Detalle de Lógica de Negocio y Reglas
 
@@ -102,6 +102,8 @@ La replanificación debe registrar obligatoriamente el motivo y una nueva fecha 
 - La cantidad debe ser mayor que cero, admitir como máximo dos decimales y no superar 99.999.999,99 kg.
 - La fecha planificada no puede ser anterior a hoy (al crear la OT).
 - El transportista, el vehículo y el conductor deben existir y estar activos.
+- **CU073-RN04:** Un vehículo solo puede asignarse a la Orden de Transporte cuando no se encuentre asignado a otra Orden de Transporte en estado Planificado, Ejecución o Replanificado. Al modificar una OT no se considera la propia OT.
+- **CU073-RN05:** El vehículo asignado a la Orden de Transporte debe pertenecer a la razón social indicada como transportista. En pantalla, al elegir el transportista solo se ofrecen sus vehículos.
 - La cantidad planificada debe respetar la capacidad de carga del vehículo, entendida como su capacidad útil (peso máximo menos peso sin carga). Con una carga mayor, el peso bruto superaría el peso máximo del vehículo o el neto quedaría fuera de la tolerancia del producto, y la orden no podría pesarse. Si la carga no entra, debe elegirse otro vehículo o reducirse la cantidad de la orden.
 
 La modificación, la replanificación y la eliminación de una Orden de Transporte solo se habilitan mientras la orden esté abierta y sin pesadas registradas. Al eliminar una OT, la orden comercial vuelve a Borrador si no le quedan OT activas. La replanificación no debe confundirse con la modificación general de la orden ni con la planificación inicial.
@@ -134,6 +136,9 @@ La modificación, la replanificación y la eliminación de una Orden de Transpor
 - **CU21-RN01:** Los campos Patente Chasis, Patente Acoplado, Peso Sin Cargar, Peso Máximo y Volumen Máximo son obligatorios.
 - **CU21-RN02:** La Patente Chasis debe ser única en el sistema.
 - **CU21-RN03:** Los valores de peso y volumen deben ser mayores a cero.
+- **CU21-RN04:** Todo vehículo se vincula a una razón social, que debe existir y estar activa. La pantalla ofrece solo las razones sociales con rol Transportista.
+
+**Vínculo con la razón social (transportista):** el vehículo pertenece a la razón social que lo opera. Ese vínculo es el que se controla al crear o modificar una Orden de Transporte (CU073-RN05). Una razón social no puede darse de baja ni perder el rol de transportista mientras tenga vehículos activos asociados. Si una razón social con historial se modifica (la modificación se realiza por copia), sus vehículos activos pasan automáticamente al registro nuevo.
 
 ### 2.5. CU52 - Crear Báscula (Configuración de Hardware)
 
@@ -152,7 +157,50 @@ Al crear la autorización, se actualiza el volumen reservado del tanque. Si se m
 
 **Órdenes de Entrega y existencias:** cuando una Orden de Entrega indica un tanque de origen, el sistema convierte la cantidad planificada a litros con la densidad del producto y verifica que el tanque tenga existencias suficientes (volumen ocupado). Si no alcanzan, rechaza la orden. Al crearla se descuenta ese volumen del tanque; si la orden se modifica, se cancela o se elimina, el volumen se devuelve sin superar la capacidad máxima. En pantalla, la lista de tanques muestra la capacidad disponible en las descargas y las existencias en las entregas.
 
-### 2.7. Integridad Referencial en Maestros (Modificación y Baja)
+### 2.7. Validaciones funcionales complementarias
+
+Las siguientes reglas se aplican tanto en las operaciones de alta como de modificación cuando corresponda. Las validaciones se ejecutan en el backend para asegurar que las restricciones se cumplan independientemente de los controles de la interfaz.
+
+#### Usuarios (CU011 y CU013)
+
+- **CU011-RN03 / CU013-RN03:** Es obligatorio asignar al menos un rol válido al usuario. El sistema no permite guardar un usuario sin roles asignados.
+- **CU011-RN04 / CU013-RN04:** El formato del número de documento debe corresponder al tipo seleccionado:
+  - **DNI:** únicamente caracteres numéricos, con una longitud de 7 u 8 dígitos.
+  - **CUIL:** únicamente caracteres numéricos, con una longitud de 11 dígitos.
+
+#### Conductores (CU016 y CU018)
+
+- **CU016-RN03 / CU018-RN03:** El formato del número de documento debe corresponder al tipo seleccionado:
+  - **DNI:** únicamente caracteres numéricos, con una longitud de 7 u 8 dígitos.
+  - **CUIL:** únicamente caracteres numéricos, con una longitud de 11 dígitos.
+
+#### Razones Sociales (CU037 y CU038)
+
+- El CUIT debe contener exactamente 11 caracteres numéricos.
+- El CUIT debe ser único entre las razones sociales. La restricción también se garantiza en la base de datos mediante un índice único.
+- Es obligatorio asignar al menos uno de los siguientes roles: Cliente, Proveedor o Transportista.
+
+#### Órdenes comerciales (CU061, CU063, CU067 y CU069)
+
+- **CU061-RN05:** La Razón Social seleccionada como Proveedor debe existir, estar activa y tener asignado el rol Proveedor.
+- **CU063-RN07:** La Razón Social seleccionada como Proveedor debe existir, estar activa y tener asignado el rol Proveedor.
+- **CU067-RN05:** La Razón Social seleccionada como Cliente debe existir, estar activa y tener asignado el rol Cliente.
+- **CU069-RN07:** La Razón Social seleccionada como Cliente debe existir, estar activa y tener asignado el rol Cliente.
+
+Estas condiciones se validan en el backend al crear o modificar la orden comercial. La disponibilidad de opciones filtradas en la interfaz no reemplaza esta validación.
+
+#### Consulta de Orden de Transporte por patente (CU077-RN01)
+
+- La patente ingresada para realizar la consulta debe contener únicamente caracteres alfanuméricos y tener una longitud máxima de 8 caracteres.
+
+#### Reportes (CU081, CU082 y CU083)
+
+- **CU081-RN02:** Cuando se informan las fechas Desde y Hasta para el reporte de Movimientos por Producto, la fecha Desde debe ser menor o igual a la fecha Hasta.
+- **CU082-RN02:** Para el reporte de Duración Promedio de Orden de Transporte, la fecha Desde debe ser menor o igual a la fecha Hasta.
+- **CU083-RN01:** Para el reporte de Frecuencia de Ocupación por Báscula, la fecha Desde debe ser menor o igual a la fecha Hasta.
+- Los reportes CU081, CU082 y CU083 reciben el rango de fechas correspondiente como criterio de consulta. En CU082 y CU083 el rango es obligatorio; en CU081 el filtro de fechas es opcional.
+
+### 2.8. Integridad Referencial en Maestros (Modificación y Baja)
 
 Los registros maestros asociados a operaciones deben protegerse para conservar la trazabilidad histórica de las órdenes, planificaciones, pesadas, tickets y reportes.
 
@@ -167,7 +215,7 @@ Se establecen las siguientes restricciones:
 
 Estas restricciones permiten preservar la integridad de las relaciones entre los datos maestros y las operaciones realizadas, evitando modificaciones que puedan comprometer la información histórica del sistema.
 
-### 2.8. Fecha y hora
+### 2.9. Fecha y hora
 
 Todas las fechas y horas del sistema (pesadas, tickets, reportes, auditoría y validaciones de «no anterior a hoy») se registran y muestran en el huso horario de Buenos Aires (UTC-3), independientemente de la zona horaria del servidor o del navegador. Los tokens de sesión y el segundo factor (TOTP) siguen utilizando UTC, como corresponde a sus estándares.
 
@@ -201,7 +249,8 @@ La integración contempla los siguientes dispositivos:
 
   El reconocimiento en modo Imagen combina un mecanismo propio de identificación de caracteres mediante comparación con plantillas de glifos y el motor Tesseract como alternativa cuando el reconocimiento inicial no alcanza el nivel de confianza requerido. El procesamiento contempla la normalización de las imágenes y de las patentes reconocidas, así como el almacenamiento temporal de resultados para evitar repetir innecesariamente el análisis de una misma captura.
 
-  El sistema registra información de diagnóstico del proceso de reconocimiento, incluyendo los resultados obtenidos y los casos en los que es necesario recurrir a Tesseract. La identificación resultante se utiliza para localizar las Órdenes de Transporte correspondientes al vehículo.
+  El sistema registra información de diagnóstico del proceso de reconocimiento, incluyendo los resultados obtenidos y los casos en los que es necesario recurrir a Tesseract. La identificación resultante se utiliza para localizar las Órdenes de Transporte correspondientes.
+
 ### 3.4. Seguridad
 
 El sistema implementa mecanismos de seguridad basados en:

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { formatearHora, formatearFechaHora } from '../../common/fechas';
+import { formatearHora, formatearFechaHora, hoyBA } from '../../common/fechas';
 import { createPortal } from 'react-dom';
 import {
     Scale, CheckCircle2, Loader2, AlertCircle,
@@ -203,10 +203,13 @@ const RegistrarPesadaModal = ({ isOpen, onClose, onSuccess, initialPlanId }) => 
         ]).then(([plans, bascs]) => {
             setPlanificaciones(plans);
             setBasculas(bascs);
-            // Báscula por defecto: la primera activa (no un id fijo).
+            // Báscula por defecto: la primera activa con certificado vigente (si ninguna lo tiene, la primera).
+            const hoy = hoyBA();
+            const vigente = (b) => !b.vencimientoCertificado || String(b.vencimientoCertificado).slice(0, 10) >= hoy;
+            const porDefecto = bascs.find(vigente) ?? bascs[0];
             setFormData(prev => ({
                 ...prev,
-                Id_Bascula: prev.Id_Bascula || (bascs.length > 0 ? String(bascs[0].id_Bascula) : ''),
+                Id_Bascula: prev.Id_Bascula || (porDefecto ? String(porDefecto.id_Bascula) : ''),
             }));
         }).catch(err => {
             setError(getErrorMessage(err, 'No se pudieron cargar las órdenes y las básculas.'));
@@ -255,6 +258,14 @@ const RegistrarPesadaModal = ({ isOpen, onClose, onSuccess, initialPlanId }) => 
         e.preventDefault();
         setError('');
         const motivo = formData.MotivoIngresoManual.trim();
+        if (!formData.Id_Planificacion) {
+            setError('Seleccione la Orden de Transporte.');
+            return;
+        }
+        if (!(parseFloat(formData.Cantidad) > 0)) {
+            setError('Ingrese el peso o léalo desde la báscula.');
+            return;
+        }
         if (esManual && !motivo) {
             setError('El ingreso manual requiere indicar el motivo.');
             return;

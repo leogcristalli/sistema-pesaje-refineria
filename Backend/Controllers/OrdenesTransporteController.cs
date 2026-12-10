@@ -129,6 +129,15 @@ namespace Backend.Controllers
             if (vehiculo == null)
                 return ("El vehículo no existe o está dado de baja.", null, 0);
 
+            // CU073-RN05: el vehículo debe pertenecer a la razón social indicada como transportista.
+            if (vehiculo.Id_RazonSocial != dto.Id_RazonSocialTransportista)
+                return ($"El vehículo {vehiculo.PatenteChasis} no pertenece al transportista seleccionado.", null, 0);
+
+            // CU073-RN04: el vehículo no puede estar asignado a otra OT en estado Planificado, Ejecución o Replanificado
+            // (al modificar, se excluye la propia OT).
+            if (await _context.Vigentes().AnyAsync(ot => ot.Id_Vehiculo == dto.Id_Vehiculo && ot.Id_OrdenTransporte != idOtActual))
+                return ($"El vehículo {vehiculo.PatenteChasis} ya está asignado a otra Orden de Transporte en estado Planificado, Ejecución o Replanificado.", null, 0);
+
             // Capacidad útil = peso máximo - tara del vehículo. Si la carga planificada no entra, el pesaje
             // quedaría trabado: el bruto superaría el peso máximo (CU078-RN03) o el neto quedaría
             // fuera de tolerancia. Se evita desde la planificación.

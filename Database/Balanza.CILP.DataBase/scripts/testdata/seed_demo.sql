@@ -64,13 +64,13 @@ WHERE NOT EXISTS (SELECT 1 FROM dbo.t_RazonSocial r WHERE r.CUIT_RazonSocial = v
 PRINT N'testdata dbo.t_Vehiculo';
 -------------------------------------------------------------------------------
 -- Semirremolques cisterna: tara ~15-16 t, peso máximo 45 t, cisterna ~32-36 m3.
-INSERT INTO dbo.t_Vehiculo (Id_RazonSocial, PatenteChasis_Vehiculo, PatenteAcoplado_Vehiculo, PesoSinCargar_Vehiculo, PesoMaximo_Vehiculo, VolumenMaximo_Vehiculo)
-SELECT r.Id_RazonSocial, v.Chasis, v.Acoplado, v.Tara, v.PesoMaximo, v.Volumen
+INSERT INTO dbo.t_Vehiculo (Id_RazonSocial, Descripcion_Vehiculo, PatenteChasis_Vehiculo, PatenteAcoplado_Vehiculo, PesoSinCargar_Vehiculo, PesoMaximo_Vehiculo, VolumenMaximo_Vehiculo)
+SELECT r.Id_RazonSocial, v.Descripcion, v.Chasis, v.Acoplado, v.Tara, v.PesoMaximo, v.Volumen
 FROM (VALUES
-     ('AE123BC', 'AE456FG', '30-71000004-9', 15200.00, 45000.00, 35000.00)
-    ,('AF789HJ', 'AF012KL', '30-71000004-9', 15800.00, 45000.00, 36000.00)
-    ,('AD345MN', 'AD678PQ', '30-71000005-7', 14900.00, 42000.00, 32000.00)
-) v (Chasis, Acoplado, CUITTransportista, Tara, PesoMaximo, Volumen)
+     (N'Cisterna Scania R450', 'AE123BC', 'AE456FG', '30-71000004-9', 15200.00, 45000.00, 35000.00)
+    ,(N'Cisterna Volvo FH 460', 'AF789HJ', 'AF012KL', '30-71000004-9', 15800.00, 45000.00, 36000.00)
+    ,(N'Cisterna Iveco Stralis', 'AD345MN', 'AD678PQ', '30-71000005-7', 14900.00, 42000.00, 32000.00)
+) v (Descripcion, Chasis, Acoplado, CUITTransportista, Tara, PesoMaximo, Volumen)
 INNER JOIN dbo.t_RazonSocial r ON r.CUIT_RazonSocial = v.CUITTransportista
 WHERE NOT EXISTS (SELECT 1 FROM dbo.t_Vehiculo x WHERE x.PatenteChasis_Vehiculo = v.Chasis);
 
@@ -180,8 +180,8 @@ INSERT INTO dbo.t_RazonSocial (Descripcion_RazonSocial, CUIT_RazonSocial, EsProv
 SELECT N'Empresa de Demostración S.A.', '30-71000099-1', 1, 1, 1
 WHERE NOT EXISTS (SELECT 1 FROM dbo.t_RazonSocial r WHERE r.CUIT_RazonSocial = '30-71000099-1');
 
-INSERT INTO dbo.t_Vehiculo (Id_RazonSocial, PatenteChasis_Vehiculo, PatenteAcoplado_Vehiculo, PesoSinCargar_Vehiculo, PesoMaximo_Vehiculo, VolumenMaximo_Vehiculo)
-SELECT r.Id_RazonSocial, 'DM123AA', 'DM456BB', 15000.00, 45000.00, 35000.00
+INSERT INTO dbo.t_Vehiculo (Id_RazonSocial, Descripcion_Vehiculo, PatenteChasis_Vehiculo, PatenteAcoplado_Vehiculo, PesoSinCargar_Vehiculo, PesoMaximo_Vehiculo, VolumenMaximo_Vehiculo)
+SELECT r.Id_RazonSocial, N'Camión de Demostración', 'DM123AA', 'DM456BB', 15000.00, 45000.00, 35000.00
 FROM dbo.t_RazonSocial r
 WHERE r.CUIT_RazonSocial = '30-71000099-1'
   AND NOT EXISTS (SELECT 1 FROM dbo.t_Vehiculo x WHERE x.PatenteChasis_Vehiculo = 'DM123AA');

@@ -9,7 +9,6 @@ const ProductosPage = () => {
     const [refreshKey, setRefreshKey] = useState(0);
 
     const columns = [
-        { header: 'ID', field: 'id_Producto' },
         { header: 'Descripción', field: 'descripcion' },
         { header: 'Densidad', field: 'densidad' },
     ];
@@ -31,17 +30,17 @@ const ProductosPage = () => {
 
     return (
         <>
-            <CrudTable 
-                title="Gestión de Productos" 
-                agent={agent.Productos} 
-                columns={columns} 
+            <CrudTable
+                title="Gestión de Productos"
+                agent={agent.Productos}
+                columns={columns}
                 idField="id_Producto"
                 nameField="descripcion"
                 onCreate={handleCreate}
                 onEdit={handleEdit}
             />
 
-            <ProductoForm 
+            <ProductoForm
                 isOpen={isFormOpen}
                 onClose={() => setIsFormOpen(false)}
                 onSuccess={handleSuccess}

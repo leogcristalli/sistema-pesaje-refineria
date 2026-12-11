@@ -105,6 +105,7 @@ Presenta los siguientes indicadores:
 
 Debajo de los indicadores se muestran la actividad de pesaje reciente, el estado de hardware —básculas y cámaras— y los accesos rápidos disponibles.
 
+<!-- requiere: pesadas,ordenes-transporte,autorizaciones-descarga,ordenes-entrega -->
 ## 7. Gestión de órdenes y operaciones de pesaje
 
 Para que un vehículo pueda ingresar al circuito de pesaje, primero debe existir una orden comercial válida y una **Orden de Transporte** que autorice y organice el traslado.
@@ -117,6 +118,7 @@ El sistema distingue tres entidades:
 
 Estas entidades tienen responsabilidades y ciclos de gestión diferentes. La Autorización de Descarga y la Orden de Entrega no deben confundirse con la Orden de Transporte.
 
+<!-- requiere: autorizaciones-descarga -->
 ### 7.1. Autorizaciones de Descarga
 
 La Autorización de Descarga se utiliza para gestionar la recepción de productos transportados hacia la refinería.
@@ -131,6 +133,7 @@ La autorización debe estar abierta (ni cerrada ni anulada) y no tener otra Orde
 
 Las acciones disponibles sobre una autorización dependen de su estado y de las relaciones que tenga con otras órdenes. La anulación y la eliminación son operaciones diferentes: la anulación conserva el registro y su motivo, mientras que la eliminación está sujeta a las restricciones de integridad del sistema.
 
+<!-- requiere: ordenes-entrega -->
 ### 7.2. Órdenes de Entrega
 
 La Orden de Entrega se utiliza para gestionar el despacho de productos desde la refinería.
@@ -151,6 +154,7 @@ La Orden de Entrega debe estar abierta (ni cerrada ni anulada) y no tener otra O
 
 La anulación y la eliminación están sujetas a condiciones diferentes. Una orden anulada conserva su registro y el motivo informado; la eliminación solo puede realizarse cuando se cumplen las restricciones de integridad correspondientes.
 
+<!-- requiere: ordenes-transporte -->
 ### 7.3. Órdenes de Transporte
 
 La Orden de Transporte (OT) es la entidad que organiza el traslado que se realizará con un vehículo y un conductor determinados para una Autorización de Descarga o una Orden de Entrega. Cada orden comercial tiene, como máximo, una OT.
@@ -218,6 +222,7 @@ La eliminación de una OT requiere confirmación del usuario y solo es posible m
 
 Al eliminar una OT que todavía no tiene pesadas, se elimina la OT y su planificación, y se conserva la Autorización de Descarga o la Orden de Entrega asociada. La orden comercial vuelve a **Borrador** si no le quedan otras OT activas. No debe confundirse con la anulación de una Autorización de Descarga o de una Orden de Entrega.
 
+<!-- requiere: pesadas -->
 ### 7.4. Identificar el vehículo para registrar una pesada
 
 La tarea de registro de pesadas se realiza desde **Gestión de Pesadas**.
@@ -241,6 +246,7 @@ Si el vehículo no tiene una orden pendiente, el sistema informa la situación.
 
 Cuando se identifica una OT, se puede iniciar el registro de la pesada correspondiente.
 
+<!-- requiere: pesadas -->
 ### 7.5. Registrar una pesada
 
 El registro de pesadas se realiza desde la pantalla **Gestión de Pesadas**.
@@ -294,6 +300,7 @@ Una vez registradas las dos pesadas, el sistema calcula el peso neto mediante la
 
 El registro de la segunda pesada completa el circuito de pesaje y permite cerrar la operación, registrando la información necesaria para su consulta y emisión del comprobante.
 
+<!-- requiere: pesadas -->
 ### 7.6. Emitir el ticket de pesada
 
 Una vez completadas las dos pesadas, se habilita la emisión del comprobante correspondiente.
@@ -309,18 +316,19 @@ El comprobante incluye los datos de la operación, el remito, el producto, el ve
 
 Cuando una pesada se realizó mediante ingreso manual, se identifica esa condición y se conserva el motivo informado.
 
+<!-- requiere: reportes -->
 ## 8. Reportes y Métricas
 
 La pantalla **Reportes & Métricas** permite consultar información consolidada sobre las operaciones realizadas.
 
 Las consultas disponibles se organizan en tres grupos.
 
-### 8.1. Operaciones y Básculas (CU082 y CU083)
+### 8.1. Operaciones y Básculas
 
 Incluye:
 
-- **Duración Promedio de Orden de Transporte (CU082):** muestra el tiempo transcurrido entre la primera y la última pesada de cada OT, su distribución por rangos y el detalle por orden.
-- **Frecuencia de Ocupación por Báscula (CU083):** muestra la cantidad y el porcentaje de pesadas registradas por báscula, incluyendo los ingresos manuales que no utilizaron una báscula.
+- **Duración Promedio de Orden de Transporte:** muestra el tiempo transcurrido entre la primera y la última pesada de cada OT, su distribución por rangos y el detalle por orden.
+- **Frecuencia de Ocupación por Báscula:** muestra la cantidad y el porcentaje de pesadas registradas por báscula, incluyendo los ingresos manuales que no utilizaron una báscula.
 
 Para consultar cualquiera de estos indicadores:
 
@@ -330,7 +338,7 @@ Para consultar cualquiera de estos indicadores:
 
 El rango de fechas es obligatorio y debe ser válido: la fecha Desde no puede ser posterior a la fecha Hasta. Si el rango no es válido, el sistema informa el error y no ejecuta la consulta.
 
-### 8.2. Movimientos por Período (CU080)
+### 8.2. Movimientos por Período
 
 1. Ingrese a la pestaña **Movimientos por Período**.
 2. Complete **Fecha Desde** y **Fecha Hasta**.
@@ -342,7 +350,7 @@ El rango de fechas debe ser válido: la fecha Desde no puede ser posterior a la 
 
 El reporte presenta los movimientos ejecutados en el período, con sus valores de tara, bruto y neto, totales y promedio diario.
 
-### 8.3. Movimientos por Producto (CU081)
+### 8.3. Movimientos por Producto
 
 1. Ingrese a la pestaña **Por Producto**.
 2. Si desea limitar la consulta, complete **Fecha Desde** y **Fecha Hasta**.
@@ -375,6 +383,7 @@ Como procedimiento general:
 
 Las operaciones están sujetas a validaciones de integridad. Cuando un registro está relacionado con operaciones existentes, el sistema puede impedir su modificación o baja para preservar la trazabilidad.
 
+<!-- requiere: usuarios -->
 ### 9.1. Usuarios
 
 La administración de usuarios corresponde al Administrador de Sistema.
@@ -416,6 +425,7 @@ En el siguiente inicio de sesión, el usuario deberá configurar nuevamente su a
 
 Nadie puede darse de baja a sí mismo. Tampoco se puede quitar el rol Administrador de Sistema al último usuario que lo tiene asignado.
 
+<!-- requiere: roles -->
 ### 9.2. Roles y Permisos
 
 Cada rol tiene una descripción y una selección de puntos de menú que determinan las pantallas habilitadas.
@@ -426,6 +436,7 @@ No se puede eliminar un rol que tenga usuarios asignados.
 
 El rol Administrador de Sistema no puede eliminarse ni perder los accesos a las pantallas Roles y Permisos y Usuarios. Esta restricción garantiza que siempre exista un usuario habilitado para administrar el sistema.
 
+<!-- requiere: puntos-menu -->
 ### 9.3. Puntos de Menú
 
 Cada punto de menú representa una pantalla del sistema.
@@ -436,10 +447,12 @@ El nombre debe ser obligatorio y único.
 
 Al dar de baja un punto de menú, se lo quita de los roles que lo tenían asignado. Los puntos Roles y Permisos y Usuarios no pueden darse de baja.
 
+<!-- requiere: conductores,productos,razones-sociales,tanques,basculas,vehiculos,dispositivos,puestos -->
 ### 9.4. Reglas de los demás maestros
 
 Los maestros cuentan con controles para preservar la integridad de la información y evitar modificaciones que afecten operaciones registradas.
 
+<!-- requiere: conductores -->
 #### Conductores
 
 Se administran el nombre, apellido, tipo de documento y número de documento.
@@ -451,14 +464,18 @@ El número de documento debe respetar el formato correspondiente al tipo selecci
 
 No se puede modificar ni dar de baja un conductor que tenga Órdenes de Transporte vigentes (planificadas, replanificadas o en ejecución). Cuando todas sus órdenes están cerradas o anuladas, se puede dar de baja y también modificar: la modificación crea un registro nuevo y las órdenes históricas conservan los datos anteriores.
 
+<!-- requiere: productos -->
 #### Productos
 
 Se administran la descripción, densidad, tolerancia de pesaje y unidad de medida.
+
+La descripción no puede repetirse entre los productos activos.
 
 La densidad debe encontrarse dentro del rango permitido y la tolerancia debe respetar los límites definidos por el sistema.
 
 No se puede modificar ni dar de baja un producto que tenga órdenes asociadas.
 
+<!-- requiere: razones-sociales -->
 #### Razones Sociales
 
 Se administran la descripción, el CUIT y los roles que puede desempeñar la entidad: Cliente, Proveedor y Transportista.
@@ -469,6 +486,7 @@ Al crear o modificar una Autorización de Descarga, el Proveedor seleccionado de
 
 No se puede modificar ni dar de baja una razón social que tenga órdenes en curso (una OT vigente como transportista o una orden comercial abierta como cliente o proveedor). Cuando solo tiene órdenes cerradas o anuladas, se puede modificar —se crea un registro nuevo y los vehículos activos pasan a él— y dar de baja como transportista. Tampoco se puede dar de baja ni quitar el rol Transportista mientras tenga vehículos activos asociados.
 
+<!-- requiere: tanques -->
 #### Tanques
 
 Se administran el código, la descripción y el volumen máximo.
@@ -479,6 +497,7 @@ El volumen máximo debe ser mayor que cero. El volumen ocupado no se edita manua
 
 No se puede reducir el volumen máximo por debajo del volumen ocupado ni dar de baja un tanque con volumen almacenado o con órdenes asociadas. Cuando tiene órdenes asociadas, solo se permite corregir su descripción, no su código ni su volumen máximo.
 
+<!-- requiere: basculas -->
 #### Básculas
 
 Se administran los datos identificatorios, la IP y la información del certificado.
@@ -487,26 +506,34 @@ La fecha de vencimiento del certificado debe ser posterior a la fecha actual. La
 
 Si una báscula tiene pesadas registradas, no se puede dar de baja ni cambiar su descripción, serie, lote o IP. Solo se permite renovar el certificado habilitado y su fecha de vencimiento.
 
+<!-- requiere: vehiculos -->
 #### Vehículos
 
-Se administran los datos del vehículo, su patente, sus pesos, volumen y razón social asociada. La razón social es el transportista al que pertenece el vehículo; al cargar o editar un vehículo se elige entre las razones sociales con rol Transportista. Ese vínculo se utiliza luego al crear una Orden de Transporte: solo pueden asignarse vehículos del transportista elegido.
+Se administran la descripción, las patentes de chasis y acoplado, los pesos, el volumen y la razón social asociada.
+
+La lista tiene dos pestañas: **Activos** y **Dados de baja**.
+
+La descripción es opcional y permite reconocer el vehículo en las listas, que muestran también las patentes. La razón social es el transportista al que pertenece el vehículo; al cargar o editar un vehículo se elige entre las razones sociales con rol Transportista. Ese vínculo se utiliza luego al crear una Orden de Transporte: solo pueden asignarse vehículos del transportista elegido.
 
 Los pesos y el volumen deben ser mayores que cero. El peso máximo debe superar al peso sin carga. La patente de chasis no puede repetirse entre vehículos activos y la razón social debe encontrarse activa. Una razón social no puede darse de baja ni perder el rol de transportista mientras tenga vehículos activos.
 
 No se puede modificar ni dar de baja un vehículo que tenga Órdenes de Transporte vigentes (planificadas, replanificadas o en ejecución). Cuando todas sus órdenes están cerradas o anuladas, se puede dar de baja y también modificar: la modificación crea un registro nuevo y las órdenes históricas conservan la patente y los datos anteriores.
 
+<!-- requiere: dispositivos -->
 #### Dispositivos de Detección
 
 Se administran la descripción y la dirección IP del dispositivo.
 
 La descripción admite hasta 50 caracteres. La IP es obligatoria, debe ser IPv4 válida y única entre los dispositivos activos.
 
+<!-- requiere: puestos -->
 #### Puestos de Expedición
 
 La descripción es obligatoria y admite hasta 50 caracteres.
 
 No se puede modificar ni dar de baja un puesto que tenga órdenes asociadas.
 
+<!-- requiere: pesadas -->
 ## 10. Lectura de Báscula y Cámara
 
 En esta versión, la báscula funciona de manera simulada.

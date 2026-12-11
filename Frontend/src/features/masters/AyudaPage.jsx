@@ -4,6 +4,8 @@ import remarkGfm from 'remark-gfm';
 import { BookOpen, CalendarDays } from 'lucide-react';
 import manualMd from '../../content/manual.md?raw';
 import cronogramaMd from '../../content/cronograma.md?raw';
+import { useAuth } from '../../auth/AuthContext';
+import { PUNTOS } from '../../auth/puntosMenu';
 
 // Ayuda y Capacitación: muestra el manual de usuario y el cronograma de capacitación.
 // Los textos son los archivos de src/content (el manual es copia de Docs/Manual_Usuario_CILP.md
@@ -18,6 +20,61 @@ const textoDe = (children) => React.Children.toArray(children)
 
 // El manual trae su propio "Índice" (para quien lo lee en el repositorio): acá se reemplaza por el panel lateral.
 const sinIndice = (md) => md.replace(/^## Índice\n[\s\S]*?\n---\n/m, '');
+
+// Pantalla que habilita cada sección del manual.
+const PUNTO_DE_LA_SECCION = {
+    pesadas: PUNTOS.PESADAS,
+    'ordenes-transporte': PUNTOS.ORDENES_TRANSPORTE,
+    'autorizaciones-descarga': PUNTOS.AUTORIZACIONES_DESCARGA,
+    'ordenes-entrega': PUNTOS.ORDENES_ENTREGA,
+    reportes: PUNTOS.REPORTES,
+    vehiculos: PUNTOS.VEHICULOS,
+    conductores: PUNTOS.CONDUCTORES,
+    productos: PUNTOS.PRODUCTOS,
+    'razones-sociales': PUNTOS.RAZONES_SOCIALES,
+    basculas: PUNTOS.BASCULAS,
+    tanques: PUNTOS.TANQUES,
+    puestos: PUNTOS.PUESTOS,
+    dispositivos: PUNTOS.DISPOSITIVOS,
+    'puntos-menu': PUNTOS.PUNTOS_MENU,
+    roles: PUNTOS.ROLES,
+    usuarios: PUNTOS.USUARIOS,
+};
+
+// Deja solo las secciones que los roles del usuario habilitan.
+// Una sección con <!-- requiere: a,b --> se muestra si el usuario tiene alguno de esos puntos;
+// sus subsecciones se van con ella. Las secciones sin marca las ve cualquier usuario.
+const soloPermitidas = (md, puntos) => {
+    const lineas = md.split('\n');
+    const RE_MARCA = /^<!--\s*requiere:\s*([a-z0-9,\s-]+?)\s*-->$/;
+    const RE_ENCABEZADO = /^(#{1,6})\s/;
+    const ocultas = new Set();   // índices de las líneas que no se muestran
+
+    for (let i = 0; i < lineas.length; i++) {
+        const marca = RE_MARCA.exec(lineas[i].trim());
+        if (!marca) continue;
+
+        const claves = marca[1].split(',').map(c => c.trim()).filter(Boolean);
+        const permitida = claves.some(c => puntos.includes(PUNTO_DE_LA_SECCION[c]));
+        if (permitida) continue;
+
+        const encabezado = RE_ENCABEZADO.exec(lineas[i + 1] ?? '');
+        if (!encabezado) continue;
+
+        // Se oculta el encabezado y todo su contenido, hasta el próximo encabezado de igual o mayor jerarquía.
+        const nivel = encabezado[1].length;
+        for (let j = i + 1; j < lineas.length; j++) {
+            const siguiente = RE_ENCABEZADO.exec(lineas[j]);
+            if (j > i + 1 && siguiente && siguiente[1].length <= nivel) break;
+            ocultas.add(j);
+        }
+    }
+
+    return lineas
+        .filter((linea, i) => !ocultas.has(i) && !RE_MARCA.test(linea.trim()))
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n');
+};
 
 const extraerIndice = (md) => {
     const items = [];
@@ -69,25 +126,34 @@ const componentes = {
     td: ({ children, style }) => <td style={style} className="px-3 py-2 border-b border-slate-100 align-top text-slate-700">{children}</td>,
 };
 
-const PESTANAS = [
-    { id: 'manual', label: 'Manual de usuario', icono: <BookOpen size={16} />, md: sinIndice(manualMd) },
-    { id: 'cronograma', label: 'Cronograma de capacitación', icono: <CalendarDays size={16} />, md: cronogramaMd },
-];
-
 const AyudaPage = () => {
+    const { sesion } = useAuth();
     const [activa, setActiva] = useState('manual');
-    const pestana = PESTANAS.find(p => p.id === activa);
+    const puntosDelUsuario = sesion?.puntosMenu ?? [];
+
+    // El manual muestra solo las secciones de las pantallas que habilitan los roles del usuario.
+    const manualVisible = useMemo(
+        () => soloPermitidas(sinIndice(manualMd), puntosDelUsuario),
+        [puntosDelUsuario.join(',')]
+    );
+
+    const pestanas = [
+        { id: 'manual', label: 'Manual de usuario', icono: <BookOpen size={16} />, md: manualVisible },
+        { id: 'cronograma', label: 'Cronograma de capacitación', icono: <CalendarDays size={16} />, md: cronogramaMd },
+    ];
+
+    const pestana = pestanas.find(p => p.id === activa) ?? pestanas[0];
     const indice = useMemo(() => extraerIndice(pestana.md), [pestana]);
 
     return (
         <div className="space-y-6">
             <div>
                 <h2 className="text-2xl font-bold text-slate-800">Ayuda y Capacitación</h2>
-                <p className="text-sm text-slate-500">Manual de usuario y plan de capacitación del sistema.</p>
+                <p className="text-sm text-slate-500">Manual de usuario y plan de capacitación del sistema. El manual muestra solo las pantallas que permiten sus roles.</p>
             </div>
 
             <div className="flex gap-2 border-b border-slate-200">
-                {PESTANAS.map(p => (
+                {pestanas.map(p => (
                     <button
                         key={p.id}
                         onClick={() => setActiva(p.id)}

@@ -12,7 +12,6 @@ const RolesPage = () => {
     const [refreshKey, setRefreshKey] = useState(0);
 
     const columns = [
-        { header: 'ID', field: 'id_Rol' },
         { header: 'Descripción', field: 'descripcion' },
         { header: 'Puntos de Menú', field: 'cantidadPuntosMenu' },
     ];

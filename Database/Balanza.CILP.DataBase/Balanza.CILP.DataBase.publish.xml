@@ -14,7 +14,7 @@
     <IgnoreQuotedIdentifiers>False</IgnoreQuotedIdentifiers>
     <IgnorePermissions>True</IgnorePermissions>
     <PopulateFilesOnFileGroups>False</PopulateFilesOnFileGroups>
-    <DropObjectsNotInSource>False</DropObjectsNotInSource>
+    <DropObjectsNotInSource>True</DropObjectsNotInSource>
     <DoNotDropAggregates>True</DoNotDropAggregates>
     <DoNotDropApplicationRoles>True</DoNotDropApplicationRoles>
     <DoNotDropAsymmetricKeys>True</DoNotDropAsymmetricKeys>

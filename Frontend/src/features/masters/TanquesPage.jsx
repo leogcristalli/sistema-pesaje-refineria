@@ -7,7 +7,7 @@ import TanqueForm from './TanqueForm';
 const formatoLitros = (n) =>
     Number(n ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-// CU055 - Consultar Tanques (con Ver, Modificar y Eliminar), CU056 a CU059.
+// Consultar Tanques (con Ver, Modificar y Eliminar).
 const TanquesPage = () => {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [readOnly, setReadOnly] = useState(false);
@@ -15,18 +15,19 @@ const TanquesPage = () => {
     const [refreshKey, setRefreshKey] = useState(0);
 
     const columns = [
-        { header: 'ID', field: 'id_Tanque' },
         { header: 'Código', field: 'codigo' },
         { header: 'Descripción', field: 'descripcion' },
         {
             header: 'Volumen Máximo (L)',
             field: 'volumenMaximo',
-            render: (t) => <span className="font-medium">{formatoLitros(t.volumenMaximo)}</span>
+            align: 'right',
+            render: (t) => <span className="font-medium tabular-nums">{formatoLitros(t.volumenMaximo)}</span>
         },
         {
             header: 'Ocupado (L)',
             field: 'volumenOcupado',
-            render: (t) => <span className="font-medium">{formatoLitros(t.volumenOcupado)}</span>
+            align: 'right',
+            render: (t) => <span className="font-medium tabular-nums">{formatoLitros(t.volumenOcupado)}</span>
         },
     ];
 

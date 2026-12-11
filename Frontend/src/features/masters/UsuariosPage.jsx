@@ -10,7 +10,6 @@ const UsuariosPage = () => {
     const [refreshKey, setRefreshKey] = useState(0);
 
     const columns = [
-        { header: 'ID', field: 'id_Usuario' },
         { header: 'ID Red', field: 'idRed' },
         { header: 'Apellido', field: 'apellido' },
         { header: 'Nombre', field: 'nombre' },

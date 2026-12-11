@@ -46,7 +46,11 @@ const createCrud = (endpoint) => ({
     delete: (id) => requests.del(`${endpoint}/${id}`),
 });
 
-const Vehiculos = createCrud('/Vehiculos');
+const Vehiculos = {
+    ...createCrud('/Vehiculos'),
+    // Incluye los vehículos dados de baja (la pantalla los muestra en una pestaña aparte).
+    listTodos: () => requests.get('/Vehiculos?incluirInactivos=true'),
+};
 const Conductores = createCrud('/Conductores');
 const Productos = createCrud('/Productos');
 const RazonesSociales = createCrud('/RazonesSociales');

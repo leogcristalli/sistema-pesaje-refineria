@@ -12,7 +12,6 @@ const PuestosPage = () => {
     const [refreshKey, setRefreshKey] = useState(0);
 
     const columns = [
-        { header: 'ID', field: 'id_PuestoExpedicionRecepcion' },
         { header: 'Descripción', field: 'descripcion' },
     ];
 

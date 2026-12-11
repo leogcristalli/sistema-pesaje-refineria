@@ -197,7 +197,7 @@ const ReportesPage = () => {
                 <div>
                     <h2 className="text-2xl font-bold text-slate-800">Reportes & Métricas Operativas</h2>
                     <p className="text-slate-500 text-sm mt-0.5">
-                        Planta La Plata (CILP) · CU080 · CU081 · CU082 · CU083
+                        Planta La Plata (CILP)
                     </p>
                 </div>
                 <div className="reports-no-print flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
@@ -234,13 +234,13 @@ const ReportesPage = () => {
                     onClick={() => setTab('periodos')}
                     className={`min-w-0 flex-1 px-2 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all ${tab === 'periodos' ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500 hover:bg-slate-50'}`}
                 >
-                    Movimientos por Período (CU080)
+                    Movimientos por Período
                 </button>
                 <button
                     onClick={() => setTab('productos')}
                     className={`min-w-0 flex-1 px-2 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all ${tab === 'productos' ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500 hover:bg-slate-50'}`}
                 >
-                    Por Producto (CU081)
+                    Por Producto
                 </button>
             </div>
 
@@ -276,7 +276,7 @@ const ReportesPage = () => {
                             title="Duración Promedio OT"
                             value={loading ? '—' : (duracion?.promedioMinutos ?? '0')}
                             unit="min"
-                            subtitle="Desde primera hasta última pesada (CU082)"
+                            subtitle="Desde primera hasta última pesada"
                             icon={Clock}
                             color="bg-blue-600"
                             loading={loading}
@@ -303,7 +303,7 @@ const ReportesPage = () => {
                             title="Básculas Activas"
                             value={loading ? '—' : (ocupacion?.basculas?.length ?? 0)}
                             unit="disp."
-                            subtitle="Con registros de pesaje (CU083)"
+                            subtitle="Con registros de pesaje"
                             icon={BarChart2}
                             color="bg-orange-500"
                             loading={loading}
@@ -316,7 +316,7 @@ const ReportesPage = () => {
                             <div className="flex justify-between items-start mb-6">
                                 <div>
                                     <h3 className="font-bold text-slate-800">Duración de Órdenes de Transporte</h3>
-                                    <p className="text-xs text-slate-400 mt-1">CU082 · Tiempo transcurrido entre TARA y BRUTO</p>
+                                    <p className="text-xs text-slate-400 mt-1">Tiempo transcurrido entre TARA y BRUTO</p>
                                 </div>
                                 <div className="p-2 bg-blue-50 rounded-lg">
                                     <Clock size={18} className="text-blue-600" />
@@ -349,7 +349,7 @@ const ReportesPage = () => {
                             <div className="flex justify-between items-start mb-6">
                                 <div>
                                     <h3 className="font-bold text-slate-800">Ocupación por Báscula</h3>
-                                    <p className="text-xs text-slate-400 mt-1">CU083 · Frecuencia de uso por dispositivo de pesaje</p>
+                                    <p className="text-xs text-slate-400 mt-1">Frecuencia de uso por dispositivo de pesaje</p>
                                 </div>
                                 <div className="p-2 bg-purple-50 rounded-lg">
                                     <BarChart2 size={18} className="text-purple-600" />
@@ -404,7 +404,7 @@ const ReportesPage = () => {
                         <div className="p-4 sm:p-6 border-b border-slate-50 flex justify-between items-center gap-3">
                             <div>
                                 <h3 className="font-bold text-slate-800">Detalle de Órdenes de Transporte</h3>
-                                <p className="text-xs text-slate-400 mt-0.5">Duración registrada por OT · CU082</p>
+                                <p className="text-xs text-slate-400 mt-0.5">Duración registrada por OT</p>
                             </div>
                             <TrendingUp size={18} className="text-slate-400" />
                         </div>
@@ -583,7 +583,7 @@ const ReportesPage = () => {
                         <div className="p-4 sm:p-6 border-b border-slate-50 flex justify-between items-center gap-3">
                             <div>
                                 <h3 className="font-bold text-slate-800">Registros de Movimientos en Período</h3>
-                                <p className="text-xs text-slate-400 mt-0.5">CU080 · Órdenes de transporte y pesadas ejecutadas</p>
+                                <p className="text-xs text-slate-400 mt-0.5">Órdenes de transporte y pesadas ejecutadas</p>
                             </div>
                         </div>
                         <div className="overflow-x-auto">
@@ -729,7 +729,7 @@ const ReportesPage = () => {
                         <div className="p-4 sm:p-6 border-b border-slate-50 flex justify-between items-center gap-3">
                             <div>
                                 <h3 className="font-bold text-slate-800">Carga Movilizada por Producto / Material</h3>
-                                <p className="text-xs text-slate-400 mt-0.5">CU081 · Agrupación por tipo de producto y tonelaje neto acumulado</p>
+                                <p className="text-xs text-slate-400 mt-0.5">Agrupación por tipo de producto y tonelaje neto acumulado</p>
                                 {periodoProducto?.desde && periodoProducto?.hasta && (
                                     <p className="text-xs text-slate-500 mt-1">Período: {formatearFecha(periodoProducto.desde)} al {formatearFecha(periodoProducto.hasta)}</p>
                                 )}

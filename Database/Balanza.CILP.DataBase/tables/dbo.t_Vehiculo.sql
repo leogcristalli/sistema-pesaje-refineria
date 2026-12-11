@@ -1,6 +1,7 @@
 ﻿CREATE TABLE [dbo].[t_Vehiculo] (
      [Id_Vehiculo]               INT IDENTITY(1,1)   NOT NULL
     ,[Id_RazonSocial]            INT                 NOT NULL
+    ,[Descripcion_Vehiculo]      VARCHAR(50)         NULL
     ,[PatenteChasis_Vehiculo]    VARCHAR(8)          NOT NULL
     ,[PatenteAcoplado_Vehiculo]  VARCHAR(8)          NOT NULL
     ,[PesoSinCargar_Vehiculo]    DECIMAL(10,2)       NOT NULL

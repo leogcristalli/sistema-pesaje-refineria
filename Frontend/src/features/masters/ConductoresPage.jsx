@@ -9,7 +9,6 @@ const ConductoresPage = () => {
     const [refreshKey, setRefreshKey] = useState(0);
 
     const columns = [
-        { header: 'ID', field: 'id_Conductor' },
         { header: 'Apellido', field: 'apellido' },
         { header: 'Nombre', field: 'nombre' },
         { header: 'Documento', field: 'nroDocumento' },
@@ -32,17 +31,17 @@ const ConductoresPage = () => {
 
     return (
         <>
-            <CrudTable 
-                title="Gestión de Conductores" 
-                agent={agent.Conductores} 
-                columns={columns} 
+            <CrudTable
+                title="Gestión de Conductores"
+                agent={agent.Conductores}
+                columns={columns}
                 idField="id_Conductor"
                 nameField="apellido"
                 onCreate={handleCreate}
                 onEdit={handleEdit}
             />
 
-            <ConductorForm 
+            <ConductorForm
                 isOpen={isFormOpen}
                 onClose={() => setIsFormOpen(false)}
                 onSuccess={handleSuccess}

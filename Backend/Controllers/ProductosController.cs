@@ -24,11 +24,26 @@ namespace Backend.Controllers
             return await _context.Productos.Where(p => p.Activo).OrderBy(p => p.Id_Producto).ToListAsync();
         }
 
+        // La descripción no se repite entre los productos activos.
+        private async Task<string?> ValidarDescripcionUnicaAsync(string descripcion, int idActual)
+        {
+            var repetida = await _context.Productos.AnyAsync(p =>
+                p.Activo && p.Id_Producto != idActual && p.Descripcion == descripcion);
+
+            return repetida
+                ? $"Ya existe un producto activo con la descripción \"{descripcion}\"."
+                : null;
+        }
+
         [HttpPost]
         public async Task<ActionResult<Producto>> PostProducto(Producto producto)
         {
             if (!await _context.UnidadesMedida.AnyAsync(u => u.Id_UnidadMedida == producto.Id_UnidadMedida && u.Activo))
                 return BadRequest("La unidad de medida no existe o no está activa.");
+
+            var errorDescripcion = await ValidarDescripcionUnicaAsync((producto.Descripcion ?? "").Trim(), 0);
+            if (errorDescripcion != null)
+                return BadRequest(errorDescripcion);
 
             producto.Id_Producto = 0;
             producto.Descripcion = producto.Descripcion.Trim();
@@ -72,6 +87,10 @@ namespace Backend.Controllers
 
             if (!await _context.UnidadesMedida.AnyAsync(u => u.Id_UnidadMedida == producto.Id_UnidadMedida && u.Activo))
                 return BadRequest("La unidad de medida no existe o no está activa.");
+
+            var errorDescripcion = await ValidarDescripcionUnicaAsync((producto.Descripcion ?? "").Trim(), id);
+            if (errorDescripcion != null)
+                return BadRequest(errorDescripcion);
 
             existente.Descripcion = producto.Descripcion.Trim();
             existente.Densidad = producto.Densidad;

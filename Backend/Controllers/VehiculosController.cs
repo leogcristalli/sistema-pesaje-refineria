@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Backend.Auth;
@@ -231,18 +232,14 @@ namespace Backend.Controllers
             if (existente == null)
                 return NotFound();
 
-            // Con OT vigentes no se puede modificar.
-            if (await _context.Vigentes().AnyAsync(
+            // Un vehículo asignado a órdenes de transporte
+            // no puede modificarse para preservar pesadas e historial.
+            if (await _context.OrdenTransportes.AnyAsync(
                 ot => ot.Id_Vehiculo == id))
             {
                 return BadRequest(
-                    $"No se puede modificar el vehículo {existente.PatenteChasis}: tiene órdenes de transporte vigentes (planificadas, replanificadas o en ejecución).");
+                    $"No se puede modificar el vehículo {existente.PatenteChasis}: tiene órdenes de transporte asociadas.");
             }
-
-            // Con OT cerradas o anuladas se modifica "por copia": la fila original queda
-            // intacta (dada de baja) para que el historial siga mostrando los datos de entonces.
-            var tieneHistorial = await _context.OrdenTransportes.AnyAsync(
-                ot => ot.Id_Vehiculo == id);
 
             var error = await ValidarReglasAsync(vehiculo, id);
 
@@ -253,51 +250,28 @@ namespace Backend.Controllers
             // si el usuario cambia la patente del chasis.
             var patenteAnterior = existente.PatenteChasis;
 
-            var resultante = existente;
-
-            if (tieneHistorial)
-            {
-                resultante = new Vehiculo
-                {
-                    Id_RazonSocial = vehiculo.Id_RazonSocial,
-                    PatenteChasis = vehiculo.PatenteChasis,
-                    PatenteAcoplado = vehiculo.PatenteAcoplado,
-                    PesoSinCargas = vehiculo.PesoSinCargas,
-                    PesoMaximo = vehiculo.PesoMaximo,
-                    VolumenMaximo = vehiculo.VolumenMaximo,
-                    Activo = true
-                };
-                existente.Activo = false;
-                _context.Vehiculos.Add(resultante);
-            }
-            else
-            {
-                existente.Id_RazonSocial = vehiculo.Id_RazonSocial;
-                existente.PatenteChasis = vehiculo.PatenteChasis;
-                existente.PatenteAcoplado = vehiculo.PatenteAcoplado;
-                existente.PesoSinCargas = vehiculo.PesoSinCargas;
-                existente.PesoMaximo = vehiculo.PesoMaximo;
-                existente.VolumenMaximo = vehiculo.VolumenMaximo;
-            }
+            existente.Id_RazonSocial = vehiculo.Id_RazonSocial;
+            existente.PatenteChasis = vehiculo.PatenteChasis;
+            existente.PatenteAcoplado = vehiculo.PatenteAcoplado;
+            existente.PesoSinCargas = vehiculo.PesoSinCargas;
+            existente.PesoMaximo = vehiculo.PesoMaximo;
+            existente.VolumenMaximo = vehiculo.VolumenMaximo;
 
             // Persistir primero los cambios.
             await _context.SaveChangesAsync();
 
             // Si cambió la patente, eliminar la imagen anterior.
             if (!NormalizarPatente(patenteAnterior).Equals(
-                NormalizarPatente(resultante.PatenteChasis),
+                NormalizarPatente(existente.PatenteChasis),
                 StringComparison.OrdinalIgnoreCase))
             {
                 EliminarFotoPatente(patenteAnterior);
             }
 
             // Generar la imagen correspondiente a la patente actual.
-            GenerarFotoPatente(resultante.PatenteChasis);
+            GenerarFotoPatente(existente.PatenteChasis);
 
-            // Por copia, el vehículo pasa a tener un id nuevo: se informa para quien lo necesite.
-            return tieneHistorial
-                ? Ok(new { id_Vehiculo = resultante.Id_Vehiculo })
-                : NoContent();
+            return NoContent();
         }
 
         [HttpDelete("{id}")]
@@ -310,14 +284,12 @@ namespace Backend.Controllers
             if (vehiculo == null)
                 return NotFound();
 
-            // Sólo bloquean las OT vigentes (planificadas, replanificadas o en ejecución).
-            // Si la OT está cerrada, anulada o dada de baja, el vehículo puede darse de baja:
-            // la baja es lógica y el historial de la OT conserva su referencia.
-            if (await _context.Vigentes().AnyAsync(
+            // No permitir la baja si existen órdenes asociadas.
+            if (await _context.OrdenTransportes.AnyAsync(
                 ot => ot.Id_Vehiculo == id))
             {
                 return BadRequest(
-                    $"No se puede eliminar el vehículo {vehiculo.PatenteChasis}: tiene órdenes de transporte vigentes (planificadas, replanificadas o en ejecución).");
+                    $"No se puede eliminar el vehículo {vehiculo.PatenteChasis}: tiene órdenes de transporte asociadas.");
             }
 
             var patente = vehiculo.PatenteChasis;

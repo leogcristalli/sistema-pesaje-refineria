@@ -68,6 +68,10 @@ namespace Backend.Models
         [Range(1, int.MaxValue, ErrorMessage = "La Razón Social es requerida.")]
         public int Id_RazonSocial { get; set; }
 
+        [Column("Descripcion_Vehiculo")]
+        [StringLength(50, ErrorMessage = "La descripción admite hasta 50 caracteres.")]
+        public string? Descripcion { get; set; }
+
         [Column("PatenteChasis_Vehiculo")]
         [Required(ErrorMessage = "La patente del chasis es requerida.")]
         [StringLength(8, MinimumLength = 6, ErrorMessage = "La patente debe tener entre 6 y 8 caracteres.")]

@@ -12,7 +12,6 @@ const DispositivosPage = () => {
     const [refreshKey, setRefreshKey] = useState(0);
 
     const columns = [
-        { header: 'ID', field: 'id_DispositivoDetector' },
         { header: 'Descripción', field: 'descripcion' },
         { header: 'IP', field: 'ip' },
     ];

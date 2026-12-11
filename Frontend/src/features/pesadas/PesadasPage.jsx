@@ -633,7 +633,7 @@ const PesadasPage = () => {
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
                     <h2 className="text-2xl font-bold text-slate-800">Gestión de Pesadas</h2>
-                    <p className="text-slate-500 text-sm mt-0.5">Operaciones en Báscula · CU077 · CU078 · CU079</p>
+                    <p className="text-slate-500 text-sm mt-0.5">Operaciones en Báscula</p>
                 </div>
                 <button
                     onClick={() => { setSelectedPlanForModal(''); setModalOpen(true); }}
@@ -648,7 +648,7 @@ const PesadasPage = () => {
                 <div className="flex items-center gap-2 mb-3">
                     <Truck size={18} className="text-blue-600" />
                     <h3 className="font-bold text-sm text-slate-800 uppercase tracking-wider">
-                        Consultar Orden Asignada al Vehículo (CU077)
+                        Consultar Orden Asignada al Vehículo
                     </h3>
                 </div>
                 <form onSubmit={handleSearchPatente} className="flex flex-col sm:flex-row gap-3">
@@ -856,7 +856,7 @@ const PesadasPage = () => {
                                                     <button
                                                         onClick={() => handleEmitirTicket(p.id_Planificacion)}
                                                         disabled={loadingTicket}
-                                                        title="Ver / Imprimir Ticket de Pesada (CU079)"
+                                                        title="Ver / Imprimir Ticket de Pesada"
                                                         className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors flex items-center gap-1 text-xs font-bold"
                                                     >
                                                         <Printer size={15} /> Ticket

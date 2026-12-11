@@ -9,7 +9,6 @@ const RazonesSocialesPage = () => {
     const [refreshKey, setRefreshKey] = useState(0);
 
     const columns = [
-        { header: 'ID', field: 'id_RazonSocial' },
         { header: 'Razón Social', field: 'descripcion' },
         { header: 'CUIT', field: 'cuit' },
         { header: 'Es Cliente', field: 'esCliente', render: (row) => row.esCliente ? 'Sí' : 'No' },
@@ -34,17 +33,17 @@ const RazonesSocialesPage = () => {
 
     return (
         <>
-            <CrudTable 
-                title="Gestión de Razones Sociales" 
-                agent={agent.RazonesSociales} 
-                columns={columns} 
+            <CrudTable
+                title="Gestión de Razones Sociales"
+                agent={agent.RazonesSociales}
+                columns={columns}
                 idField="id_RazonSocial"
                 nameField="descripcion"
                 onCreate={handleCreate}
                 onEdit={handleEdit}
             />
 
-            <RazonSocialForm 
+            <RazonSocialForm
                 isOpen={isFormOpen}
                 onClose={() => setIsFormOpen(false)}
                 onSuccess={handleSuccess}

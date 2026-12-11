@@ -76,6 +76,9 @@ const comparar = (a, b) => {
     return String(a).localeCompare(String(b), 'es', { numeric: true, sensitivity: 'base' });
 };
 
+// Alineación de la columna: por defecto a la izquierda, 'right' para importes y cantidades.
+const alineacion = (col) => (col.align === 'right' ? 'text-right' : '');
+
 // Tabla CRUD genérica con baja lógica y diseño premium
 const CrudTable = ({
     title,
@@ -89,11 +92,15 @@ const CrudTable = ({
     canEdit,         // opcional: (item) => bool; oculta Editar en las filas que no se pueden modificar
     onDelete,
     softDelete = true, // false en tablas sin baja lógica (Básculas, OT)
+    activoField,     // opcional: campo Activo; separa el listado en activos y dados de baja
+    listFn,          // opcional: consulta propia para cargar los datos (ej. incluir inactivos)
     actions
 }) => {
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState('');
+    // Pestaña del listado cuando la tabla separa activos de dados de baja.
+    const [vista, setVista] = useState('activos');
     // Orden por columna: { idx, dir: 'asc' | 'desc' }; null = el orden en que llega de la API.
     const [orden, setOrden] = useState(null);
     const [deleteModal, setDeleteModal] = useState({ open: false, id: null, name: null });
@@ -103,7 +110,7 @@ const CrudTable = ({
     const loadData = async () => {
         setLoading(true);
         try {
-            const result = await agent.list();
+            const result = await (listFn ? listFn() : agent.list());
             setData(result);
         } catch (error) {
             console.error("Error loading data:", error);
@@ -143,9 +150,18 @@ const CrudTable = ({
         }
     };
 
+    // Activos y dados de baja (solo si la tabla recibe activoField).
+    const separaEstados = !!activoField;
+    const esActivo = (item) => (activoField ? item[activoField] !== false : true);
+    const totalActivos = separaEstados ? data.filter(esActivo).length : data.length;
+    const totalInactivos = separaEstados ? data.length - totalActivos : 0;
+    const base = separaEstados
+        ? data.filter(item => esActivo(item) === (vista === 'activos'))
+        : data;
+
     // Busca sobre lo que se ve en pantalla (render) y sobre el dato crudo, con rutas anidadas.
     const q = search.trim().toLowerCase();
-    const filtered = !q ? data : data.filter(item =>
+    const filtered = !q ? base : base.filter(item =>
         columns.some(col =>
             textoDe(item, col).toLowerCase().includes(q) ||
             crudoDe(item, col).toLowerCase().includes(q)
@@ -168,6 +184,11 @@ const CrudTable = ({
         return comparar(a, b) * (orden.dir === 'asc' ? 1 : -1);
     });
 
+    const pestanas = [
+        { id: 'activos', label: `Activos (${totalActivos})` },
+        { id: 'inactivos', label: `Dados de baja (${totalInactivos})` },
+    ];
+
     return (
         <div className="space-y-6">
             <ConfirmDeleteModal
@@ -182,7 +203,11 @@ const CrudTable = ({
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
                     <h2 className="text-2xl font-bold text-slate-800">{title}</h2>
-                    <p className="text-slate-500 text-sm mt-0.5">{data.length} registro{data.length !== 1 ? 's' : ''} activo{data.length !== 1 ? 's' : ''}</p>
+                    <p className="text-slate-500 text-sm mt-0.5">
+                        {separaEstados
+                            ? `${totalActivos} activo${totalActivos !== 1 ? 's' : ''} · ${totalInactivos} dado${totalInactivos !== 1 ? 's' : ''} de baja`
+                            : `${data.length} registro${data.length !== 1 ? 's' : ''} activo${data.length !== 1 ? 's' : ''}`}
+                    </p>
                 </div>
                 {canCreate && (
                     <button
@@ -194,16 +219,34 @@ const CrudTable = ({
                 )}
             </div>
 
-            {/* Search bar */}
-            <div className="relative max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                <input
-                    type="text"
-                    placeholder="Buscar..."
-                    value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-9 pr-4 text-sm font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 outline-none transition-all"
-                />
+            {/* Pestañas de estado y búsqueda */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="relative w-full max-w-sm">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                    <input
+                        type="text"
+                        placeholder="Buscar..."
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-9 pr-4 text-sm font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 outline-none transition-all"
+                    />
+                </div>
+                {separaEstados && (
+                    <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
+                        {pestanas.map(p => (
+                            <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => setVista(p.id)}
+                                className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${vista === p.id
+                                    ? 'bg-white text-slate-800 shadow-sm'
+                                    : 'text-slate-500 hover:text-slate-700'}`}
+                            >
+                                {p.label}
+                            </button>
+                        ))}
+                    </div>
+                )}
             </div>
 
             <MensajeError mensaje={error} onCerrar={() => setError('')} />
@@ -220,7 +263,7 @@ const CrudTable = ({
                                     return (
                                         <th
                                             key={idx}
-                                            className="px-6 py-4 font-bold"
+                                            className={`px-6 py-4 font-bold ${alineacion(col)}`}
                                             aria-sort={activa ? (orden.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                                         >
                                             {ordenable ? (
@@ -262,41 +305,47 @@ const CrudTable = ({
                                 </tr>
                             ) : (
                                 visibles.map((item) => (
-                                    <tr key={item[idField]} className="hover:bg-slate-50/80 transition-colors group">
+                                    <tr key={item[idField]} className={`transition-colors group ${esActivo(item) ? 'hover:bg-slate-50/80' : 'bg-slate-50/40'}`}>
                                         {columns.map((col, idx) => (
-                                            <td key={idx} className="px-6 py-4 text-sm text-slate-700">
+                                            <td key={idx} className={`px-6 py-4 text-sm text-slate-700 ${alineacion(col)}`}>
                                                 {col.render ? col.render(item) : (
-                                                    <span className={idx === 0 ? 'font-bold text-slate-500' : 'font-medium'}>
+                                                    <span className={`${idx === 0 ? 'font-bold text-slate-500' : 'font-medium'} ${col.align === 'right' ? 'tabular-nums' : ''}`}>
                                                         {item[col.field] ?? '-'}
                                                     </span>
                                                 )}
                                             </td>
                                         ))}
                                         <td className="px-6 py-4 whitespace-nowrap text-right">
-                                            <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                {/* Custom Actions */}
-                                                {actions && actions(item)}
+                                            {!esActivo(item) ? (
+                                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg">
+                                                    Dado de baja
+                                                </span>
+                                            ) : (
+                                                <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                    {/* Custom Actions */}
+                                                    {actions && actions(item)}
 
-                                                {/* Edit Button */}
-                                                {onEdit && (!canEdit || canEdit(item)) && (
+                                                    {/* Edit Button */}
+                                                    {onEdit && (!canEdit || canEdit(item)) && (
+                                                        <button
+                                                            onClick={() => onEdit(item)}
+                                                            title="Editar"
+                                                            className="p-2 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
+                                                        >
+                                                            <Edit size={16} />
+                                                        </button>
+                                                    )}
+
+                                                    {/* Delete Button (Baja Lógica) */}
                                                     <button
-                                                        onClick={() => onEdit(item)}
-                                                        title="Editar"
-                                                        className="p-2 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
+                                                        onClick={() => handleDeleteClick(item)}
+                                                        title="Dar de baja"
+                                                        className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all"
                                                     >
-                                                        <Edit size={16} />
+                                                        <Trash2 size={16} />
                                                     </button>
-                                                )}
-
-                                                {/* Delete Button (Baja Lógica) */}
-                                                <button
-                                                    onClick={() => handleDeleteClick(item)}
-                                                    title="Dar de baja"
-                                                    className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all"
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
-                                            </div>
+                                                </div>
+                                            )}
                                         </td>
                                     </tr>
                                 ))

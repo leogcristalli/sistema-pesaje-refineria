@@ -82,7 +82,7 @@ const OrdenesComercialesPage = ({ tipoOrden }) => {
                         {esDescarga ? 'Autorizaciones de Descarga' : 'Órdenes de Entrega'}
                     </h2>
                     <p className="text-slate-500 text-sm">
-                        {esDescarga ? 'Recepción de Crudo (CU060-CU065)' : 'Despacho de Productos Refinados (CU066-CU071)'}
+                        {esDescarga ? 'Recepción de Crudo' : 'Despacho de Productos Refinados'}
                     </p>
                 </div>
                 <button

@@ -9,11 +9,15 @@ const VehiculosPage = () => {
     const [refreshKey, setRefreshKey] = useState(0);
 
     const columns = [
-        { header: 'ID', field: 'id_Vehiculo' },
+        {
+            header: 'Descripción',
+            field: 'descripcion',
+            render: (v) => <span className="font-bold text-slate-700">{v.descripcion || 'Sin descripción'}</span>
+        },
         { header: 'Patente Chasis', field: 'patenteChasis' },
         { header: 'Patente Acoplado', field: 'patenteAcoplado' },
-        { header: 'Peso Máximo', field: 'pesoMaximo' },
-        { header: 'Volumen', field: 'volumenMaximo' }
+        { header: 'Peso Máximo', field: 'pesoMaximo', align: 'right', render: (v) => <span className="font-medium tabular-nums">{Number(v.pesoMaximo).toLocaleString('es-AR')} kg</span> },
+        { header: 'Volumen', field: 'volumenMaximo', align: 'right', render: (v) => <span className="font-medium tabular-nums">{Number(v.volumenMaximo).toLocaleString('es-AR')} L</span> }
     ];
 
     const handleCreate = () => {
@@ -33,17 +37,19 @@ const VehiculosPage = () => {
 
     return (
         <>
-            <CrudTable 
-                title="Gestión de Vehículos" 
-                agent={agent.Vehiculos} 
-                columns={columns} 
+            <CrudTable
+                title="Gestión de Vehículos"
+                agent={agent.Vehiculos}
+                columns={columns}
                 idField="id_Vehiculo"
                 nameField="patenteChasis"
+                activoField="activo"
+                listFn={agent.Vehiculos.listTodos}
                 onCreate={handleCreate}
                 onEdit={handleEdit}
             />
-            
-            <VehiculoForm 
+
+            <VehiculoForm
                 isOpen={isFormOpen}
                 onClose={() => setIsFormOpen(false)}
                 onSuccess={handleSuccess}

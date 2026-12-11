@@ -10,7 +10,6 @@ const BasculasPage = () => {
     const [refreshKey, setRefreshKey] = useState(0);
 
     const columns = [
-        { header: 'ID', field: 'id_Bascula' },
         { header: 'Descripción', field: 'descripcion' },
         { header: 'Serie', field: 'serie' },
         { header: 'Lote', field: 'lote' },

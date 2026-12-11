@@ -76,6 +76,8 @@ namespace Backend.Controllers
                         producto = g.First().Producto ?? "N/A",
                         patente = g.First().Patente ?? "N/A",
                         nroPesadas = cantidad,
+                        fechaPrimeraPesada = primera,
+                        fechaUltimaPesada = ultima,
                         duracionMinutos = duracion,
                         estado = cantidad >= 2 ? "Completada" : "En Proceso"
                     };
@@ -90,6 +92,8 @@ namespace Backend.Controllers
 
             return Ok(new
             {
+                desde = desde?.Date,
+                hasta = hasta?.Date,
                 promedioMinutos = completadas.Count > 0
                     ? Math.Round(completadas.Average(), 1)
                     : 0,
@@ -187,6 +191,8 @@ namespace Backend.Controllers
 
             return Ok(new
             {
+                desde = desde?.Date,
+                hasta = hasta?.Date,
                 totalPesadas = total,
                 basculas = filas
                     .OrderByDescending(f => f.totalPesadas)
@@ -545,7 +551,12 @@ namespace Backend.Controllers
                 .OrderByDescending(x => x.TotalKgNeto)
                 .ToList();
 
-            return Ok(agrupado);
+            return Ok(new
+            {
+                desde = desdeEfectivo.Date,
+                hasta = hastaEfectivo.Date.AddDays(-1),
+                registros = agrupado
+            });
         }
 
         // DTOs

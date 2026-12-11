@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { hoyBA, sumarDiasBA, formatearFecha, formatearFechaHora } from '../../common/fechas';
 import {
@@ -53,6 +52,7 @@ const ReportesPage = () => {
     const [duracion, setDuracion] = useState(null);
     const [ocupacion, setOcupacion] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [errorGeneral, setErrorGeneral] = useState('');
     const [lastRefresh, setLastRefresh] = useState(new Date());
 
     // Estados para CU080 y CU081
@@ -68,20 +68,29 @@ const ReportesPage = () => {
     const [errorPeriodo, setErrorPeriodo] = useState('');
 
     const [movProducto, setMovProducto] = useState(null);
+    const [periodoProducto, setPeriodoProducto] = useState(null);
     const [loadingProducto, setLoadingProducto] = useState(false);
     const [errorProducto, setErrorProducto] = useState('');
 
     const loadGeneral = async () => {
+        setErrorGeneral('');
+
+        if (fechaDesde && fechaHasta && fechaDesde > fechaHasta) {
+            setErrorGeneral('La fecha Desde no puede ser posterior a la fecha Hasta.');
+            return;
+        }
+
         setLoading(true);
         try {
             const [dur, ocu] = await Promise.all([
-                agent.Reportes.duracionOrdenes(),
-                agent.Reportes.ocupacionBasculas(),
+                agent.Reportes.duracionOrdenes(fechaDesde || undefined, fechaHasta || undefined),
+                agent.Reportes.ocupacionBasculas(fechaDesde || undefined, fechaHasta || undefined),
             ]);
             setDuracion(dur);
             setOcupacion(ocu);
         } catch (e) {
             console.error('Error loading reportes', e);
+            setErrorGeneral(getErrorMessage(e, 'No se pudieron cargar los reportes.'));
         } finally {
             setLoading(false);
             setLastRefresh(new Date());
@@ -126,6 +135,7 @@ const ReportesPage = () => {
         // Solo se rechaza cuando Desde es posterior a Hasta.
         if (fechaDesde && fechaHasta && fechaDesde > fechaHasta) {
             setMovProducto(null);
+            setPeriodoProducto(null);
             setErrorProducto('La fecha Desde no puede ser posterior a la fecha Hasta.');
             return;
         }
@@ -136,10 +146,12 @@ const ReportesPage = () => {
                 fechaDesde || undefined,
                 fechaHasta || undefined
             );
-            setMovProducto(data);
+            setMovProducto(data.registros ?? []);
+            setPeriodoProducto({ desde: data.desde, hasta: data.hasta });
         } catch (e) {
             console.error('Error loading movimientos por producto', e);
             setMovProducto(null);
+            setPeriodoProducto(null);
             setErrorProducto(getErrorMessage(e, 'No se pudo generar el reporte.'));
         } finally {
             setLoadingProducto(false);
@@ -235,6 +247,30 @@ const ReportesPage = () => {
             {/* ──────── TAB 1: OPERACIONES Y BÁSCULAS (CU082 / CU083) ──────── */}
             {tab === 'general' && (
                 <div className="space-y-6 animate-in fade-in duration-300">
+                    {/* Filtro de fechas compartido por CU082 y CU083 */}
+                    <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-end gap-4">
+                        <div className="flex-1 w-full sm:w-auto">
+                            <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
+                                <Calendar size={13} className="inline mr-1" /> Fecha Desde
+                            </label>
+                            <input type="date" value={fechaDesde} onChange={(e) => { setFechaDesde(e.target.value); setErrorGeneral(''); }}
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500/20" />
+                        </div>
+                        <div className="flex-1 w-full sm:w-auto">
+                            <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
+                                <Calendar size={13} className="inline mr-1" /> Fecha Hasta
+                            </label>
+                            <input type="date" value={fechaHasta} onChange={(e) => { setFechaHasta(e.target.value); setErrorGeneral(''); }}
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500/20" />
+                        </div>
+                        <button onClick={loadGeneral} disabled={loading}
+                            className="w-full sm:w-auto justify-center bg-blue-600 text-white font-bold px-6 py-2.5 rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/20 flex items-center gap-2 text-sm shrink-0">
+                            {loading ? <Loader2 size={16} className="animate-spin" /> : <Filter size={16} />}
+                            Filtrar Período
+                        </button>
+                    </div>
+                    <MensajeError mensaje={errorGeneral} onCerrar={() => setErrorGeneral('')} />
+
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                         <KpiCard
                             title="Duración Promedio OT"
@@ -380,6 +416,8 @@ const ReportesPage = () => {
                                         <th className="px-6 py-4 font-bold">Producto</th>
                                         <th className="px-6 py-4 font-bold">Vehículo</th>
                                         <th className="px-6 py-4 font-bold">Pesadas</th>
+                                        <th className="px-6 py-4 font-bold">Primera Pesada</th>
+                                        <th className="px-6 py-4 font-bold">Última Pesada</th>
                                         <th className="px-6 py-4 font-bold">Duración</th>
                                         <th className="px-6 py-4 font-bold">Estado</th>
                                     </tr>
@@ -388,14 +426,14 @@ const ReportesPage = () => {
                                     {loading ? (
                                         [1, 2, 3].map(i => (
                                             <tr key={i} className="animate-pulse">
-                                                <td colSpan={6} className="px-6 py-5">
+                                                <td colSpan={8} className="px-6 py-5">
                                                     <div className="h-4 bg-slate-100 rounded-full w-3/4" />
                                                 </td>
                                             </tr>
                                         ))
                                     ) : (duracion?.ordenes?.length === 0 || !duracion?.ordenes) ? (
                                         <tr>
-                                            <td colSpan={6} className="px-6 py-16 text-center">
+                                            <td colSpan={8} className="px-6 py-16 text-center">
                                                 <div className="flex flex-col items-center gap-2 text-slate-400">
                                                     <AlertCircle size={36} className="opacity-20" />
                                                     <p className="font-medium text-sm">No hay órdenes con pesajes registrados</p>
@@ -414,6 +452,12 @@ const ReportesPage = () => {
                                                     <span className={`inline-flex items-center px-2 py-1 rounded-md text-[11px] font-bold ${o.nroPesadas >= 2 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                                                         {o.nroPesadas} pesada{o.nroPesadas !== 1 ? 's' : ''}
                                                     </span>
+                                                </td>
+                                                <td className="px-6 py-4 text-xs text-slate-600">
+                                                    {o.fechaPrimeraPesada ? formatearFechaHora(o.fechaPrimeraPesada) : '—'}
+                                                </td>
+                                                <td className="px-6 py-4 text-xs text-slate-600">
+                                                    {o.fechaUltimaPesada ? formatearFechaHora(o.fechaUltimaPesada) : '—'}
                                                 </td>
                                                 <td className="px-6 py-4 text-sm font-bold text-slate-800">
                                                     {o.duracionMinutos != null ? `${o.duracionMinutos} min` : '—'}
@@ -686,6 +730,9 @@ const ReportesPage = () => {
                             <div>
                                 <h3 className="font-bold text-slate-800">Carga Movilizada por Producto / Material</h3>
                                 <p className="text-xs text-slate-400 mt-0.5">CU081 · Agrupación por tipo de producto y tonelaje neto acumulado</p>
+                                {periodoProducto?.desde && periodoProducto?.hasta && (
+                                    <p className="text-xs text-slate-500 mt-1">Período: {formatearFecha(periodoProducto.desde)} al {formatearFecha(periodoProducto.hasta)}</p>
+                                )}
                             </div>
                             <div className="p-2 bg-blue-50 rounded-lg">
                                 <Package size={18} className="text-blue-600" />

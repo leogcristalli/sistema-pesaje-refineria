@@ -1,3 +1,4 @@
+
 import axios from 'axios';
 import { leerSesion, borrarSesion } from '../auth/sesion';
 
@@ -8,7 +9,7 @@ const agent = axios.create({
 // Cada request lleva el token de la sesión.
 agent.interceptors.request.use(config => {
     const sesion = leerSesion();
-    if (sesion?.token) config.headers.Authorization = `Bearer ${sesion.token} `;
+    if (sesion?.token) config.headers.Authorization = `Bearer ${sesion.token}`;
     return config;
 });
 
@@ -53,10 +54,8 @@ const Basculas = createCrud('/Basculas');
 
 const Usuarios = {
     ...createCrud('/Usuarios'),
-    // Ids de los roles asignados / reemplazar la asignación completa.
     roles: (id) => requests.get(`/Usuarios/${id}/roles`),
     asignarRoles: (id, roles) => requests.put(`/Usuarios/${id}/roles`, { roles }),
-    // Borra el autenticador del usuario: lo vuelve a configurar en su próximo ingreso.
     reiniciar2fa: (id) => requests.post(`/Usuarios/${id}/reiniciar-2fa`),
 };
 
@@ -66,7 +65,6 @@ const TiposDocumento = {
 
 const Auth = {
     login: (idRed, password) => requests.post('/Auth/login', { idRed, password }),
-    // Doble factor: el desafío lo devuelve el login cuando el usuario debe confirmar con un código.
     verificar2fa: (desafio, codigo) => requests.post('/Auth/2fa/verificar', { desafio, codigo }),
     iniciarEnrolamiento: (desafio) => requests.post('/Auth/2fa/enrolar/iniciar', { desafio }),
     confirmarEnrolamiento: (desafio, codigo) => requests.post('/Auth/2fa/enrolar/confirmar', { desafio, codigo }),
@@ -116,7 +114,6 @@ const OrdenesTransporte = {
 
 const Planificaciones = {
     ...createCrud('/Planificaciones'),
-    // Solo las de OT abiertas con pesadas pendientes (las que se pueden pesar).
     pendientes: () => requests.get('/Planificaciones/pendientes'),
 };
 
@@ -128,38 +125,41 @@ const Pesadas = {
     ticket: (idPlanificacion) => requests.get(`/Pesadas/Ticket/${idPlanificacion}`),
 };
 
-// Los valores de fecha se envían como YYYY-MM-DD.
-// Axios los incorpora como parámetros de consulta sin convertirlos a Date ni a UTC.
+// Las fechas se envían como YYYY-MM-DD para evitar conversiones UTC.
 const Reportes = {
-    duracionOrdenes: () => requests.get('/Reportes/duracion-ordenes'),
+    duracionOrdenes: (desde, hasta) => {
+        const params = {};
+        if (desde) params.desde = desde;
+        if (hasta) params.hasta = hasta;
+        return requests.get('/Reportes/duracion-ordenes', { params });
+    },
 
-    ocupacionBasculas: () => requests.get('/Reportes/ocupacion-basculas'),
+    ocupacionBasculas: (desde, hasta) => {
+        const params = {};
+        if (desde) params.desde = desde;
+        if (hasta) params.hasta = hasta;
+        return requests.get('/Reportes/ocupacion-basculas', { params });
+    },
 
     kpis: () => requests.get('/Reportes/kpis'),
 
     movimientosPorPeriodo: (desde, hasta, idTipoOrden, replanificado) => {
         const params = {};
-
         if (desde) params.desde = desde;
         if (hasta) params.hasta = hasta;
-
         if (idTipoOrden !== undefined && idTipoOrden !== null && idTipoOrden !== '') {
             params.idTipoOrden = idTipoOrden;
         }
-
         if (replanificado !== undefined && replanificado !== null) {
             params.replanificado = replanificado;
         }
-
         return requests.get('/Reportes/movimientos-por-periodo', { params });
     },
 
     movimientosPorProducto: (desde, hasta) => {
         const params = {};
-
         if (desde) params.desde = desde;
         if (hasta) params.hasta = hasta;
-
         return requests.get('/Reportes/movimientos-por-producto', { params });
     },
 };
@@ -190,10 +190,8 @@ export default {
 // o errores de validación); si no hay, usa el texto por defecto.
 export const getErrorMessage = (error, fallback) => {
     const data = error?.response?.data;
-
     if (typeof data === 'string' && data) return data;
     if (data?.detail) return data.detail;
     if (data?.errors) return Object.values(data.errors).flat().join('\n');
-
     return fallback;
 };

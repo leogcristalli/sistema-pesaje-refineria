@@ -12,7 +12,7 @@ Proyecto Final de la carrera de Ingeniería en Sistemas de Información (Univers
 - **Reportes y Panel de Control:** movimientos por período y por producto, duración promedio de las órdenes, ocupación por báscula e indicadores del día, siempre calculados sobre datos reales.
 - **Control de acceso:** inicio de sesión con JWT, roles configurables y permisos por pantalla, aplicados tanto en la API como en la interfaz. Todos los usuarios con roles asignados deben utilizar doble factor de autenticación (2FA mediante TOTP con una aplicación autenticadora), independientemente de su rol.
 - **Auditoría:** cada alta y modificación registra fecha y usuario de la aplicación.
-- **Administración de maestros:** vehículos, conductores, productos, razones sociales, básculas, tanques, puestos, dispositivos de detección, roles y usuarios, con protección de integridad para registros utilizados en órdenes o pesadas.
+- **Administración de maestros:** vehículos, conductores, productos, razones sociales, básculas, tanques, puestos, dispositivos de detección, roles y usuarios, con protección de integridad para registros utilizados en órdenes o pesadas. Las listas separan los registros activos de los dados de baja, y los vehículos tienen una descripción con marca y modelo para reconocerlos.
 
 ## Stack
 

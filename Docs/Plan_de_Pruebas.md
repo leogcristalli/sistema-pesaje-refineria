@@ -59,7 +59,7 @@ Levantan la API real (`WebApplicationFactory<Program>`) y la consultan por HTTP 
 | `DobleFactorTests` | 10 | Obligatoriedad del doble factor para usuarios de distintos roles, enrolamiento TOTP, verificación, aislamiento del token de desafío, rechazo de códigos reutilizados, bloqueo tras 5 intentos fallidos y restablecimiento del 2FA por administrador |
 | `SeguridadAccesoTests` | 14 | Acceso y permisos por rol sobre los endpoints de la API |
 | `PlanificacionTests` | 17 | Altas de descarga, capacidad de tanque, unicidad de número de remito, cancelación (motivo, largo máximo y liberación de volumen), replanificación, modificación y baja |
-| `PlanificacionOrdenesTests` | 30 | Altas de descarga con puesto, tanque y datos inexistentes; reserva proporcional y recálculo al modificar; replanificación y cancelación de órdenes cerradas, anuladas y en ejecución; listado de pendientes de pesaje |
+| `PlanificacionOrdenesTests` | 30 | Altas de descarga con puesto, tanque y datos inexistentes; relación 1 a 1 entre orden comercial y OT; reserva proporcional y recálculo al modificar; replanificación y cancelación de órdenes cerradas, anuladas y en ejecución; listado de pendientes de pesaje |
 
 ## 5. Casos de prueba funcionales y de seguridad
 

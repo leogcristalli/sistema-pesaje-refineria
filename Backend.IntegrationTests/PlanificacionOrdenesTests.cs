@@ -151,6 +151,14 @@ public class PlanificacionOrdenesTests : IClassFixture<CilpFactory>
 
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         Assert.True(await IdDetalleDe(r) > 0);
+
+        // Relación 1 a 1: una orden comercial que ya tiene OT no acepta una segunda.
+        var (_, idDetalle, _) = await Ordenes.AltaCompletaOk(c);
+        var dtoSegundaOt = await Ordenes.Dto(c);
+        dtoSegundaOt["id_OrdenDetalle"] = idDetalle;
+        var duplicada = await c.PostAsJsonAsync("/api/OrdenesTransporte", dtoSegundaOt);
+
+        Assert.Equal(HttpStatusCode.BadRequest, duplicada.StatusCode);
     }
 
     // ───────────────────── Capacidad de tanques y recálculo de reservas ─────────────────────

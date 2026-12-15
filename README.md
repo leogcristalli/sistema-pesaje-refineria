@@ -6,7 +6,7 @@ Proyecto Final de la carrera de Ingeniería en Sistemas de Información (Univers
 
 ## Funcionalidades principales
 
-- **Planificación logística:** autorizaciones de descarga (recepción de crudo) y órdenes de entrega (despacho de refinados) en pantallas separadas con control de capacidad y reserva de volumen en los tanques, y órdenes de transporte independientes que se asocian a una orden existente.
+- **Planificación logística:** autorizaciones de descarga (recepción de crudo) y órdenes de entrega (despacho de refinados) en pantallas separadas con control de capacidad y reserva de volumen en los tanques, y órdenes de transporte independientes asociadas en relación 1 a 1 a una orden abierta.
 - **Ciclo de vida de las órdenes:** Borrador (sin OT), Planificado, Replanificado (con motivo), Ejecución, Definitivo y Anulado, con reglas de modificación según el estado.
 - **Registro de pesadas:** identificación del camión por patente o por cámara OCR (simulada), lectura automática de báscula (simulada) o ingreso manual con motivo, tara y bruto según el tipo de orden, tolerancia por producto, cálculo del neto y ticket imprimible.
 - **Reportes y Panel de Control:** movimientos por período y por producto, duración promedio de las órdenes, ocupación por báscula e indicadores del día, siempre calculados sobre datos reales.
@@ -146,5 +146,6 @@ Ambos usuarios deben configurar el doble factor de autenticación durante su pri
 - [Cronograma de capacitación](Docs/Cronograma_Capacitacion.md): sesiones por perfil y plan de puesta en marcha. También se muestra en **Ayuda y Capacitación**.
 - [Plan de pruebas](Docs/Plan_de_Pruebas.md): estrategia, pruebas automáticas y casos funcionales y de seguridad.
 - [Especificación funcional](Docs/CUs.md): casos de uso y reglas de negocio.
+- [Prototipo y pantallas](Docs/Prototipo.md): alcance implementado, arquitectura y detalle de todas las pantallas y funcionalidades del sistema.
 - [Justificación de tecnologías](Docs/Justificacion_Tecnologia.md): elección del stack y herramientas para la toma de decisiones.
 - [Diagrama entidad-relación](Docs/DER.png): modelo de datos. Corresponde a una etapa anterior del diseño y puede no coincidir exactamente con el esquema actual; la referencia vigente es `Database/Balanza.CILP.DataBase/tables`.

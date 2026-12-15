@@ -4,7 +4,7 @@
 # "CILP — Sistema de Gestión y Automatización de Pesajes"
 ### Entrega Final — Prototipo
 
-**Autor:** Rodríguez, Miguel  
+**Autores:** Rodríguez, Miguel, Cristalli, Leonardo y Villa Flores, Marcelo  
 **Facultad Regional:** Rosario  
 **Tutor / Director:** Mario Bressano
 

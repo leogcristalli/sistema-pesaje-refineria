@@ -181,7 +181,7 @@ A continuación se describen **todas las pantallas** implementadas en la aplicac
 - **Descripción:** Centro analítico para consultar indicadores de eficiencia en báscula y volúmenes movilizados en planta, con soporte de impresión.
 - **Funcionalidades:**
   - **Pestaña *Operaciones & Básculas* (CU082 y CU083):** filtro por rango de fechas; 4 KPIs resumen (*Duración Promedio OT*, *Órdenes Completadas*, *Total Pesadas*, *Básculas Activas*); gráfico de barras de distribución por rangos de duración; ocupación y porcentaje de uso por báscula (incluyendo pesajes manuales) y tabla detalle de duración por OT.
-  - **Pestaña *Movimientos por Período* (CU080):** filtros por fecha desde/hasta, tipo de movimiento (*Entregas* / *Descargas*) y condición de replanificación (*Sí* / *No*); KPIs del período (*Total OTs*, *Carga Total Neta Movilizada*, *Promedio Diario*) y grilla detallada con tara, bruto y neto.
+  - **Pestaña *Movimientos por Período* (CU080):** filtros por fecha desde/hasta, tipo de movimiento (*Entregas* / *Descargas*) y condición de replanificación (*Sí* / *No*); KPIs del período (*Total Órdenes en Período*, *Carga Total Neta Movilizada*, *Promedio Diario*) y grilla detallada con tara, bruto y neto.
   - **Pestaña *Por Producto* (CU081):** filtro de fechas opcional, comparativa gráfica de volumen relativo por producto, cantidad de OTs, total planificado, total neto real, promedio por orden y fila de total acumulado.
   - **Acciones globales:** botones **Actualizar** (recarga la pestaña activa) y **Exportar / Imprimir** (vista optimizada de impresión vía navegador).
 
@@ -211,7 +211,7 @@ Todas las pantallas maestras comparten la tabla unificada `CrudTable` con búsqu
 #### 3.2. Conductores (`/conductores`)
 - **Rol inicial:** *Administrador de Negocio*.
 - **Descripción:** Administra la nómina de choferes autorizados a operar en planta.
-- **Funcionalidades:** alta, edición y baja de nombre, apellido, tipo de documento y número validado (`DNI` de 7 u 8 dígitos o `CUIL` de 11 dígitos); bloqueo ante OT vigentes y preservación histórica mediante copia en ediciones tras órdenes cerradas/anuladas.
+- **Funcionalidades:** alta, edición y baja de nombre, apellido, tipo de documento (`DNI`, `CI` o `Pasaporte`) y número alfanumérico de 6 a 12 caracteres; bloqueo ante OT vigentes y preservación histórica mediante copia en ediciones tras órdenes cerradas/anuladas.
 
 ![Figura 13: Maestro de Conductores](capturas/fig13_conductores.png)
 *Figura 13: Gestión de Conductores.*
@@ -283,7 +283,7 @@ Todas las pantallas maestras comparten la tabla unificada `CrudTable` con búsqu
 #### 3.11. Usuarios (`/usuarios`)
 - **Rol inicial:** *Administrador de Sistema*.
 - **Descripción:** Gestión de cuentas de acceso, roles y estado del doble factor de autenticación (CU10–CU14).
-- **Funcionalidades:** alta y edición de ID de red único, nombre, apellido, documento (`DNI`/`CUIL`), contraseña almacenada con hash PBKDF2-SHA512 (opcional en edición para mantener la actual) y asignación obligatoria de al menos un rol; indicador de estado 2FA (*Activo* / *Sin configurar*); botón **Restablecer doble factor (2FA)** para usuarios que perdieron o cambiaron su teléfono; protecciones contra auto-baja y contra dejar el sistema sin ningún usuario con rol *Administrador de Sistema*.
+- **Funcionalidades:** alta y edición de ID de red único, nombre, apellido, documento (`DNI/CI/Pasaporte`), contraseña almacenada con hash PBKDF2-SHA512 (opcional en edición para mantener la actual) y asignación obligatoria de al menos un rol; indicador de estado 2FA (*Activo* / *Sin configurar*); botón **Restablecer doble factor (2FA)** para usuarios que perdieron o cambiaron su teléfono; protecciones contra auto-baja y contra dejar el sistema sin ningún usuario con rol *Administrador de Sistema*.
 
 ![Figura 22: Administración de Usuarios](capturas/fig22_usuarios.png)
 *Figura 22: Administración de Usuarios, asignación de roles y estado 2FA.*
@@ -315,7 +315,7 @@ El prototipo incluye un script idempotente de carga de demostración ([seed_demo
 | Roles (`t_Rol`) | 8 | Los 8 perfiles definidos en la especificación funcional (initdata). |
 | Productos (`t_Producto`) | 5 | 4 operativos (*Petróleo Crudo Medanito*, *Nafta Súper*, *Gasoil Grado 3*, *Fuel Oil*) + `Producto de Demostración` libre de órdenes. |
 | Razones Sociales (`t_RazonSocial`) | 6 | 1 proveedor, 2 clientes, 2 transportistas + `Empresa de Demostración S.A.` (con los 3 roles, sin órdenes). |
-| Vehículos (`t_Vehiculo`) | 4 | 3 cisternas asignados (`AE123BC`, `AF789HJ`, `AD345MN`) + `DM123AA` sin órdenes. |
+| Vehículos (`t_Vehiculo`) | 4 | Cisternas asignados con descripción de marca y modelo (Cisterna Scania R450 / AE123BC, Cisterna Volvo FH 460 / AF789HJ, Cisterna Iveco Stralis / AD345MN) + DM123AA sin órdenes.|
 | Conductores (`t_Conductor`) | 4 | 3 conductores operativos + `Demostración, Carlos` sin órdenes. |
 | Básculas (`t_Bascula`) | 3 | *Báscula Ingreso Norte*, *Báscula Egreso Sur* + `Báscula de Demostración` (`BC80-DEMO01`) sin pesadas. |
 | Tanques (`t_Tanque`) | 5 | `TK-101`, `TK-205`, `TK-A1`, `TK-B1` + `TK-DEMO` (100.000 L, vacío y sin órdenes). |
@@ -368,8 +368,3 @@ De acuerdo con el relevamiento documentado en [INSTALACION.md](INSTALACION.md):
 - **Gestión de doble factor (2FA):** no implementa códigos de recuperación de respaldo (requiere reinicio por parte del Administrador de Sistema en `/usuarios`), el contador de 5 intentos fallidos reside en memoria y la clave de cifrado AES-GCM de los secretos deriva de `Jwt:Key` (si se rota dicha clave en producción, los usuarios deben re-enrolarse).
 - **Control de stock en tanques:** representa reservas lógicas calculadas a partir de las órdenes comerciales y no se encuentra conectado a telemetría física de nivel en planta.
 - **Unicidad de documento y CUIT:** la base admite documentos/CUIT históricos, mientras que las reglas de unicidad sobre registros activos se validan en la capa de aplicación.
-
-
-
-
-| 15/12/2026 | 1.1 | Rodríguez, Miguel | Se incorporan las 23 capturas reales de todas las pantallas, pestañas y comprobantes del sistema en `Docs/capturas/`. |

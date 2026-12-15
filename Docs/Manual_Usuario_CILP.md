@@ -231,7 +231,7 @@ Para identificar el vehículo se puede utilizar la patente o la detección media
 
 #### Búsqueda por patente
 
-1. Ingrese la patente del vehículo en el campo de consulta. Debe contener únicamente caracteres alfanuméricos y tener una longitud máxima de 8 caracteres.
+1. Ingrese la patente del vehículo en el campo de consulta. Debe coincidir con la patente de chasis registrada del vehículo.
 2. Haga clic en **Buscar por Patente**.
 3. El sistema busca la Orden de Transporte pendiente correspondiente al vehículo.
 
@@ -482,7 +482,7 @@ No se puede modificar ni dar de baja un producto que tenga órdenes asociadas.
 
 Se administran la descripción, el CUIT y los roles que puede desempeñar la entidad: Cliente, Proveedor y Transportista.
 
-El CUIT debe contener exactamente 11 caracteres numéricos y ser único. Es obligatorio asignar al menos uno de los roles disponibles: Cliente, Proveedor o Transportista.
+El CUIT debe tener 11 dígitos (se aceptan los guiones del formato) y ser único entre las razones sociales activas. Es obligatorio asignar al menos uno de los roles disponibles: Cliente, Proveedor o Transportista.
 
 Al crear o modificar una Autorización de Descarga, el Proveedor seleccionado debe ser una Razón Social activa que tenga asignado el rol Proveedor. Al crear o modificar una Orden de Entrega, el Cliente seleccionado debe ser una Razón Social activa que tenga asignado el rol Cliente.
 

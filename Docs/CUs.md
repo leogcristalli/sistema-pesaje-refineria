@@ -192,7 +192,7 @@ Las siguientes reglas se aplican tanto en las operaciones de alta como de modifi
 
 #### Razones Sociales (CU037 y CU038)
 
-- El CUIT debe contener exactamente 11 caracteres numéricos y ser único entre las razones sociales activas.
+- El CUIT debe contener 11 dígitos numéricos (se admiten los guiones del formato) y ser único entre las razones sociales activas. La unicidad se valida en la capa de aplicación; la base no tiene un índice único.
 - Es obligatorio asignar al menos uno de los siguientes roles: Cliente, Proveedor o Transportista.
 
 #### Órdenes comerciales (CU061, CU063, CU067 y CU069)
@@ -206,7 +206,7 @@ Estas condiciones se validan en el backend al crear o modificar la orden comerci
 
 #### Consulta de Orden de Transporte por patente (CU077-RN01)
 
-- La patente que se ingresa para consultar debe corresponder a la patente de chasis registrada del vehículo (hasta 8 caracteres alfanuméricos).
+- La patente ingresada para realizar la consulta debe corresponder a la patente de chasis registrada del vehículo. El campo no limita la longitud: la búsqueda compara la patente ingresada con la patente de chasis registrada.
 
 #### Reportes (CU081, CU082 y CU083)
 

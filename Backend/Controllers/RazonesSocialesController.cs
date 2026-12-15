@@ -32,6 +32,22 @@ namespace Backend.Controllers
             return item;
         }
 
+        // RN01: el CUIT tiene 11 dígitos (se admiten los guiones de formato) y es único entre las razones sociales activas.
+        private async Task<string?> ValidarCuitAsync(string? cuit, int idActual)
+        {
+            var valor = (cuit ?? "").Trim();
+            var digitos = new string(valor.Where(char.IsDigit).ToArray());
+            if (digitos.Length != 11)
+                return "El CUIT debe tener 11 dígitos.";
+
+            var duplicado = await _context.RazonesSociales.AnyAsync(r =>
+                r.Activo && r.Id_RazonSocial != idActual && r.CUIT.Replace("-", "") == digitos);
+            if (duplicado)
+                return $"Ya existe una razón social activa con el CUIT {valor}.";
+
+            return null;
+        }
+
         [HttpPost]
         public async Task<ActionResult<RazonSocial>> Post(RazonSocial item)
         {
@@ -39,6 +55,9 @@ namespace Backend.Controllers
             item.Descripcion = item.Descripcion.Trim();
             item.CUIT = item.CUIT.Trim();
             item.Activo = true;
+
+            var error = await ValidarCuitAsync(item.CUIT, 0);
+            if (error != null) return BadRequest(error);
 
             _context.RazonesSociales.Add(item);
             await _context.SaveChangesAsync();
@@ -66,6 +85,9 @@ namespace Backend.Controllers
             {
                 return BadRequest($"No se puede quitar el rol de transportista a \"{existente.Descripcion}\": tiene vehículos activos asociados.");
             }
+
+            var errorCuit = await ValidarCuitAsync(item.CUIT, id);
+            if (errorCuit != null) return BadRequest(errorCuit);
 
             existente.Descripcion = item.Descripcion.Trim();
             existente.CUIT = item.CUIT.Trim();

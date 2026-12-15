@@ -333,10 +333,10 @@ Incluye:
 Para consultar cualquiera de estos indicadores:
 
 1. Ingrese a la pestaña correspondiente.
-2. Complete **Fecha Desde** y **Fecha Hasta**.
+2. Si lo necesita, complete **Fecha Desde** y **Fecha Hasta**.
 3. Ejecute la consulta.
 
-El rango de fechas es obligatorio y debe ser válido: la fecha Desde no puede ser posterior a la fecha Hasta. Si el rango no es válido, el sistema informa el error y no ejecuta la consulta.
+El rango de fechas es opcional. Si se completan ambas fechas, deben ser válidas: la fecha Desde no puede ser posterior a la fecha Hasta. Si el rango no es válido, el sistema informa el error y no ejecuta la consulta.
 
 ### 8.2. Movimientos por Período
 
@@ -403,7 +403,8 @@ El ID de red debe ser único, incluso respecto de usuarios dados de baja.
 El número de documento debe respetar el formato correspondiente al tipo seleccionado:
 
 - **DNI:** únicamente números, con una longitud de 7 u 8 dígitos.
-- **CUIL:** únicamente números, con una longitud de 11 dígitos.
+- **CI:** únicamente números, con una longitud de 6 a 10 dígitos.
+- **Pasaporte:** caracteres alfanuméricos, con una longitud de 6 a 12 caracteres.
 
 En el alta, la contraseña es obligatoria. Al modificar un usuario, si el campo de contraseña se deja vacío, se conserva la contraseña actual.
 
@@ -460,7 +461,8 @@ Se administran el nombre, apellido, tipo de documento y número de documento.
 El número de documento debe respetar el formato correspondiente al tipo seleccionado:
 
 - **DNI:** únicamente números, con una longitud de 7 u 8 dígitos.
-- **CUIL:** únicamente números, con una longitud de 11 dígitos.
+- **CI:** únicamente números, con una longitud de 6 a 10 dígitos.
+- **Pasaporte:** caracteres alfanuméricos, con una longitud de 6 a 12 caracteres.
 
 No se puede modificar ni dar de baja un conductor que tenga Órdenes de Transporte vigentes (planificadas, replanificadas o en ejecución). Cuando todas sus órdenes están cerradas o anuladas, se puede dar de baja y también modificar: la modificación crea un registro nuevo y las órdenes históricas conservan los datos anteriores.
 
@@ -469,7 +471,7 @@ No se puede modificar ni dar de baja un conductor que tenga Órdenes de Transpor
 
 Se administran la descripción, densidad, tolerancia de pesaje y unidad de medida.
 
-La descripción no puede repetirse entre los productos activos.
+La descripción no puede repetirse entre los productos activos: si ya existe, el sistema rechaza el alta o la modificación con el mensaje `Ya existe un producto activo con la descripción "..."`. Esta unicidad rige solo para productos.
 
 La densidad debe encontrarse dentro del rango permitido y la tolerancia debe respetar los límites definidos por el sistema.
 
@@ -513,11 +515,13 @@ Se administran la descripción, las patentes de chasis y acoplado, los pesos, el
 
 La lista tiene dos pestañas: **Activos** y **Dados de baja**.
 
-La descripción es opcional y permite reconocer el vehículo en las listas, que muestran también las patentes. La razón social es el transportista al que pertenece el vehículo; al cargar o editar un vehículo se elige entre las razones sociales con rol Transportista. Ese vínculo se utiliza luego al crear una Orden de Transporte: solo pueden asignarse vehículos del transportista elegido.
+La descripción es opcional, admite hasta 50 caracteres y no es única: sirve para reconocer el vehículo en las listas, que muestran además las patentes. Se escribe con la marca y el modelo, sin la patente, porque la patente ya tiene su propia columna y cambia cuando el vehículo se reemplaza. La pestaña **Dados de baja** muestra los vehículos dados de baja con su descripción, para poder consultarlos.
+
+La razón social es el transportista al que pertenece el vehículo; al cargar o editar un vehículo se elige entre las razones sociales con rol Transportista. Ese vínculo se utiliza luego al crear una Orden de Transporte: solo pueden asignarse vehículos del transportista elegido.
 
 Los pesos y el volumen deben ser mayores que cero. El peso máximo debe superar al peso sin carga. La patente de chasis no puede repetirse entre vehículos activos y la razón social debe encontrarse activa. Una razón social no puede darse de baja ni perder el rol de transportista mientras tenga vehículos activos.
 
-No se puede modificar ni dar de baja un vehículo que tenga Órdenes de Transporte vigentes (planificadas, replanificadas o en ejecución). Cuando todas sus órdenes están cerradas o anuladas, se puede dar de baja y también modificar: la modificación crea un registro nuevo y las órdenes históricas conservan la patente y los datos anteriores.
+No se puede modificar ni dar de baja un vehículo que tenga Órdenes de Transporte vigentes (planificadas, replanificadas o en ejecución). Cuando todas sus órdenes están cerradas o anuladas, se puede dar de baja y también modificar: la modificación crea un registro nuevo y las órdenes históricas conservan la patente, la descripción y los demás datos anteriores.
 
 <!-- requiere: dispositivos -->
 #### Dispositivos de Detección

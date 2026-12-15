@@ -63,8 +63,8 @@ Este módulo proporciona información sobre los movimientos y el funcionamiento 
 
 - **CU080:** Reporte de movimientos por período, considerando las órdenes ejecutadas y permitiendo filtrar por fecha de fin de ejecución y tipo de movimiento.
 - **CU081:** Reporte de movimientos por producto, con filtro opcional por fecha de fin de ejecución y validación del rango cuando se informan ambas fechas.
-- **CU082:** Reporte de duración promedio de las Órdenes de Transporte, calculada a partir del tiempo transcurrido entre la primera y la última pesada registrada, con filtro obligatorio por fecha de fin de ejecución.
-- **CU083:** Reporte de frecuencia de uso por báscula, calculada a partir de la cantidad de pesadas registradas, con filtro obligatorio por fecha y validación del rango informado.
+- **CU082:** Reporte de duración promedio de las Órdenes de Transporte, calculada a partir del tiempo transcurrido entre la primera y la última pesada registrada, con filtro opcional por fecha de fin de ejecución.
+- **CU083:** Reporte de frecuencia de uso por báscula, calculada a partir de la cantidad de pesadas registradas, con filtro opcional por fecha y validación del rango informado.
 
 ## 2. Detalle de Lógica de Negocio y Reglas
 
@@ -140,9 +140,12 @@ Al eliminar una OT que todavía no tiene pesadas, la orden comercial vuelve a Bo
 **Reglas de Negocio (RN):**
 
 - **CU21-RN01:** Los campos Patente Chasis, Patente Acoplado, Peso Sin Cargar, Peso Máximo y Volumen Máximo son obligatorios.
-- **CU21-RN02:** La Patente Chasis debe ser única en el sistema.
+- **CU21-RN02:** La Patente Chasis debe ser única entre los vehículos activos.
 - **CU21-RN03:** Los valores de peso y volumen deben ser mayores a cero.
 - **CU21-RN04:** Todo vehículo se vincula a una razón social, que debe existir y estar activa. La pantalla ofrece solo las razones sociales con rol Transportista.
+- **CU21-RN05:** La descripción es opcional, admite hasta 50 caracteres y se registra como marca y modelo, sin la patente. No es única: dos vehículos pueden tener la misma descripción. La pantalla la muestra junto a las patentes para reconocer el vehículo en las listas.
+
+**Baja y consulta:** la baja de un vehículo es lógica (`Activo_Vehiculo = 0`): el registro se conserva y deja de ofrecerse en las altas. La pantalla de vehículos tiene dos pestañas, **Activos** y **Dados de baja**, y la segunda permite consultar los registros dados de baja con su descripción. La modificación por copia conserva la descripción editada en el registro nuevo.
 
 **Vínculo con la razón social (transportista):** el vehículo pertenece a la razón social que lo opera. Ese vínculo es el que se controla al crear o modificar una Orden de Transporte (CU073-RN05). Una razón social no puede darse de baja ni perder el rol de transportista mientras tenga vehículos activos asociados. Si una razón social con historial se modifica (la modificación se realiza por copia), sus vehículos activos pasan automáticamente al registro nuevo.
 
@@ -172,18 +175,24 @@ Las siguientes reglas se aplican tanto en las operaciones de alta como de modifi
 - **CU011-RN03 / CU013-RN03:** Es obligatorio asignar al menos un rol válido al usuario. El sistema no permite guardar un usuario sin roles asignados.
 - **CU011-RN04 / CU013-RN04:** El formato del número de documento debe corresponder al tipo seleccionado:
   - **DNI:** únicamente caracteres numéricos, con una longitud de 7 u 8 dígitos.
-  - **CUIL:** únicamente caracteres numéricos, con una longitud de 11 dígitos.
+  - **CI:** únicamente caracteres numéricos, con una longitud de 6 a 10 dígitos.
+  - **Pasaporte:** caracteres alfanuméricos, con una longitud de 6 a 12 caracteres.
 
 #### Conductores (CU016 y CU018)
 
 - **CU016-RN03 / CU018-RN03:** El formato del número de documento debe corresponder al tipo seleccionado:
   - **DNI:** únicamente caracteres numéricos, con una longitud de 7 u 8 dígitos.
-  - **CUIL:** únicamente caracteres numéricos, con una longitud de 11 dígitos.
+  - **CI:** únicamente caracteres numéricos, con una longitud de 6 a 10 dígitos.
+  - **Pasaporte:** caracteres alfanuméricos, con una longitud de 6 a 12 caracteres.
+
+#### Productos (CU030 a CU034)
+
+- La descripción admite hasta 50 caracteres y debe ser única entre los productos activos. El alta y la modificación se rechazan con el mensaje `Ya existe un producto activo con la descripción "..."`.
+- La unicidad de la descripción es una regla de Productos y no se aplica a los demás maestros.
 
 #### Razones Sociales (CU037 y CU038)
 
-- El CUIT debe contener exactamente 11 caracteres numéricos.
-- El CUIT debe ser único entre las razones sociales. La restricción también se garantiza en la base de datos mediante un índice único.
+- El CUIT debe contener exactamente 11 caracteres numéricos y ser único entre las razones sociales activas.
 - Es obligatorio asignar al menos uno de los siguientes roles: Cliente, Proveedor o Transportista.
 
 #### Órdenes comerciales (CU061, CU063, CU067 y CU069)
@@ -197,14 +206,14 @@ Estas condiciones se validan en el backend al crear o modificar la orden comerci
 
 #### Consulta de Orden de Transporte por patente (CU077-RN01)
 
-- La patente ingresada para realizar la consulta debe contener únicamente caracteres alfanuméricos y tener una longitud máxima de 8 caracteres.
+- La patente que se ingresa para consultar debe corresponder a la patente de chasis registrada del vehículo (hasta 8 caracteres alfanuméricos).
 
 #### Reportes (CU081, CU082 y CU083)
 
 - **CU081-RN02:** Cuando se informan las fechas Desde y Hasta para el reporte de Movimientos por Producto, la fecha Desde debe ser menor o igual a la fecha Hasta.
 - **CU082-RN02:** Para el reporte de Duración Promedio de Orden de Transporte, la fecha Desde debe ser menor o igual a la fecha Hasta.
 - **CU083-RN01:** Para el reporte de Frecuencia de Ocupación por Báscula, la fecha Desde debe ser menor o igual a la fecha Hasta.
-- Los reportes CU081, CU082 y CU083 reciben el rango de fechas correspondiente como criterio de consulta. En CU082 y CU083 el rango es obligatorio; en CU081 el filtro de fechas es opcional.
+- Los reportes CU081, CU082 y CU083 reciben el rango de fechas correspondiente como filtro opcional y rechazan la consulta cuando la fecha Desde es posterior a la fecha Hasta.
 
 ### 2.8. Integridad Referencial en Maestros (Modificación y Baja)
 
